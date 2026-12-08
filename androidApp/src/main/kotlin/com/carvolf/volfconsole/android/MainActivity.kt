@@ -4,13 +4,21 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.carvolf.volfconsole.app.App
 
+/**
+ * The only activity, and the launcher entry. It starts in Theme.CarVolf.Starting so the system splash
+ * (AndroidX SplashScreen) shows once and hands straight to the first Compose frame.
+ *
+ * Don't add a separate splash activity: two launch activities show the splash twice (once for each window).
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // Debug only: `adb shell am start -n com.carvolf.volfconsole.debug/com.carvolf.volfconsole.android.SplashActivity --es section Garages`
+        // Debug only: `adb shell am start -n com.carvolf.volfconsole.debug/com.carvolf.volfconsole.android.MainActivity --es section Garages`
         // opens that console area in the demo, without signing in.
         val startSection = if (BuildConfig.DEBUG) intent.getStringExtra(EXTRA_SCREEN) else null
         setContent { App(startSection = startSection) }

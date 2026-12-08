@@ -14,7 +14,7 @@ Multiplatform with Compose Multiplatform: Android now, iOS later. It is the mobi
 |---|---|
 | `shared` | API client (Ktor), models, session and sign-in logic. No UI. |
 | `composeApp` | Screens and view models for Android and iOS (Compose Multiplatform, Koin, type-safe navigation). |
-| `androidApp` | `MainActivity`, `SplashActivity`, encrypted session storage, build types. |
+| `androidApp` | `MainActivity` (the only activity; it shows the splash), encrypted session storage, build types. |
 
 - **Package and application ID: `com.carvolf.volfconsole`** everywhere (debug: `com.carvolf.volfconsole.debug`).
   Never rename it.
@@ -51,10 +51,13 @@ All three must pass before a change is done. Add or update tests in `shared/src/
 To see a console area on a phone or emulator without signing in (debug builds only), pass a `ConsoleSection` name:
 
 ```bash
-adb shell am start -n com.carvolf.volfconsole.debug/com.carvolf.volfconsole.android.SplashActivity --es section Garages
+adb shell am start -n com.carvolf.volfconsole.debug/com.carvolf.volfconsole.android.MainActivity --es section Garages
 ```
 
 Look at what you changed on a device before calling UI work done; a passing build doesn't show layout bugs.
+
+**One activity.** `MainActivity` is the launcher and shows the splash itself (`installSplashScreen()`, theme
+`Theme.CarVolf.Starting`). Never add a separate splash activity: two launch activities show the splash twice.
 
 ## Design system (GhostM): read `docs/design-system.md` before building a screen
 
