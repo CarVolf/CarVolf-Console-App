@@ -1,0 +1,169 @@
+package com.carvolf.volfconsole.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.carvolf.volfconsole.app.account.AccountScreen
+import com.carvolf.volfconsole.app.ghostm.GhostMTheme
+import com.carvolf.volfconsole.app.ghostm.GmIcons
+import com.carvolf.volfconsole.app.ghostm.components.ButtonVariant
+import com.carvolf.volfconsole.app.ghostm.components.GmBottomNav
+import com.carvolf.volfconsole.app.ghostm.components.GmButton
+import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
+import com.carvolf.volfconsole.app.ghostm.components.GmNavItem
+import com.carvolf.volfconsole.app.ghostm.components.GmPage
+import com.carvolf.volfconsole.app.ghostm.components.GmSpinner
+import com.carvolf.volfconsole.app.ghostm.components.GmTopBar
+import com.carvolf.volfconsole.app.ghostm.showcase.GhostMScreen
+import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
+import com.carvolf.volfconsole.app.sections.ConsoleSection
+import com.carvolf.volfconsole.app.sections.SectionScreen
+import com.carvolf.volfconsole.app.signin.BiometricLock
+import com.carvolf.volfconsole.app.signin.SignInScreen
+import com.carvolf.volfconsole.app.signin.UnlockScreen
+import com.carvolf.volfconsole.shared.api.ApiException
+import com.carvolf.volfconsole.shared.auth.AuthRepository
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import org.koin.compose.koinInject
+
+/** A bottom-navigation area ([ConsoleSection.tab]), by enum name. */
+@Serializable data class TabRoute(val section: String)
+/** An area opened from Account, with a back arrow. */
+@Serializable data class SectionRoute(val section: String)
+@Serializable data object AccountRoute
+@Serializable data object DesignSystemRoute
+
+private val ACCOUNT_ITEM = GmNavItem("Account", GmIcons.User)
+
+/**
+ * Root: sign-in until a session exists, then the console. A 401 anywhere returns to sign-in. A session locked with
+ * "Unlock with fingerprint" shows [UnlockScreen] first. Debug builds can browse the shell without a session
+ * ("Explore Demo"); [startSection] (a [ConsoleSection] name from the launch intent) opens that demo on one area.
+ */
+@Composable
+fun App(startSection: String? = null) {
+    GhostMTheme {
+        val auth = koinInject<AuthRepository>()
+        val environment = koinInject<AppEnvironment>()
+        val lock = koinInject<BiometricLock>()
+        val signedIn by auth.signedIn.collectAsStateWithLifecycle()
+        val locked by lock.locked.collectAsStateWithLifecycle()
+        var demo by rememberSaveable { mutableStateOf(environment.developerTools && startSection != null) }
+        when {
+            signedIn && locked -> UnlockScreen(lock, onUsePassword = auth::forgetOnThisDevice)
+            signedIn -> SignedIn()
+            demo -> Main(startSection = startSection, onExitDemo = { demo = false })
+            else -> SignInScreen(onExploreDemo = if (environment.developerTools) ({ demo = true }) else null)
+        }
+    }
+}
+
+/**
+ * Reads /me before showing the console. The server decides who is a console admin (role "super_admin" or "admin"
+ * on the web) and refuses everyone else; the app doesn't gate on [com.carvolf.volfconsole.shared.api.Me.role].
+ */
+@Composable
+private fun SignedIn() {
+    val auth = koinInject<AuthRepository>()
+    val me by auth.current.collectAsStateWithLifecycle()
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(attempt) {
+        if (auth.current.value != null) return@LaunchedEffect
+        error = null
+        try {
+            auth.me()
+        } catch (e: ApiException) {
+            error = e.message
+        }
+    }
+    when {
+        me != null -> Main()
+        error != null -> GmPage {
+            val scope = rememberCoroutineScope()
+            GmEmptyState(error ?: "", icon = GmIcons.CircleAlert, action = {
+                Row(horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
+                    GmButton("Try Again", onClick = { attempt++ }, variant = ButtonVariant.Outline)
+                    GmButton("Sign Out", onClick = { scope.launch { auth.signOut() } }, variant = ButtonVariant.Ghost)
+                }
+            })
+        }
+        else -> GmPage { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { GmSpinner() } }
+    }
+}
+
+/** The console: one bottom tab per [ConsoleSection.tabs] entry, then Account. [onExitDemo] is set only in the debug demo. */
+@Composable
+private fun Main(startSection: String? = null, onExitDemo: (() -> Unit)? = null) {
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val destination = entry?.destination
+    val environment = koinInject<AppEnvironment>()
+
+    val routes: List<Any> = ConsoleSection.tabs.map { TabRoute(it.name) } + AccountRoute
+    val items = ConsoleSection.tabs.map { GmNavItem(it.title, it.icon) } + ACCOUNT_ITEM
+    val current = when {
+        destination?.hasRoute(AccountRoute::class) == true -> routes.lastIndex
+        destination?.hasRoute(TabRoute::class) == true ->
+            ConsoleSection.tabs.indexOfFirst { it.name == entry?.toRoute<TabRoute>()?.section }
+        else -> -1
+    }
+
+    GmPage(
+        systemBarInsets = false,
+        topBar = { if (current >= 0) GmTopBar(items[current].label) },
+        bottomBar = {
+            if (current >= 0) GmBottomNav(items, current, onSelect = { index ->
+                nav.navigate(routes[index]) {
+                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            })
+        },
+    ) {
+        val start = ConsoleSection.byName(startSection ?: "")?.let { if (it.tab) TabRoute(it.name) else null } ?: routes.first()
+        if (startSection != null && ConsoleSection.byName(startSection)?.tab == false) {
+            LaunchedEffect(Unit) { nav.navigate(SectionRoute(startSection)) }
+        }
+        Box(Modifier.fillMaxSize()) {
+            NavHost(nav, startDestination = start) {
+                composable<TabRoute> { e ->
+                    ConsoleSection.byName(e.toRoute<TabRoute>().section)?.let { SectionScreen(it) }
+                }
+                composable<SectionRoute> { e ->
+                    ConsoleSection.byName(e.toRoute<SectionRoute>().section)?.let { SectionScreen(it, onBack = { nav.popBackStack() }) }
+                }
+                composable<AccountRoute> {
+                    AccountScreen(
+                        onOpenSection = { nav.navigate(SectionRoute(it.name)) },
+                        onExitDemo = onExitDemo,
+                        onOpenDesignSystem = if (environment.developerTools) ({ nav.navigate(DesignSystemRoute) }) else null,
+                    )
+                }
+                if (environment.developerTools) composable<DesignSystemRoute> { GhostMScreen(onBack = { nav.popBackStack() }) }
+            }
+        }
+    }
+}

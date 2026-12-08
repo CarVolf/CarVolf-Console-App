@@ -1,0 +1,86 @@
+# Instructions for AI coding agents
+
+This file is the one set of rules for every agent working in this repository: Codex, Gemini in Android Studio,
+Antigravity, Claude Code, Cursor and others. `CLAUDE.md` and `GEMINI.md` only point here. Change the rules here.
+
+## The project
+
+CarVolf Console, the app for CarVolf **super admins** (platform staff, not garage staff) to manage the backend:
+garages, approvals, plans and subscriptions, master data, features, console users and branding. Kotlin
+Multiplatform with Compose Multiplatform: Android now, iOS later. It is the mobile twin of the web console
+(`apps/volfconsole` in `CarVolf/BMS-CarVolf`, https://volfconsole.carvolf.com).
+
+| Module | What it holds |
+|---|---|
+| `shared` | API client (Ktor), models, session and sign-in logic. No UI. |
+| `composeApp` | Screens and view models for Android and iOS (Compose Multiplatform, Koin, type-safe navigation). |
+| `androidApp` | `MainActivity`, `SplashActivity`, encrypted session storage, build types. |
+
+- **Package and application ID: `com.carvolf.volfconsole`** everywhere (debug: `com.carvolf.volfconsole.debug`).
+  Never rename it.
+- **App name: CarVolf Console.**
+- This is a separate app from CarVolf BMS (`com.carvolf.carvolfbms`, repository `CarVolf_BMS-App`). Don't mix code
+  or screens between them.
+- The server is the web console in `CarVolf/BMS-CarVolf`. **It has no mobile API yet**: today `/api/v1` lives only in
+  `apps/garage`, and console admins must use two-step sign-in, which the copied sign-in can't do. Every console area
+  (`composeApp/.../app/sections/`) shows a "Not Connected Yet" state until its endpoint exists. Design and build the
+  console API there first (bearer sign-in with the TOTP step, platform-admin check on every route, audit log), then
+  the client here. Release builds always use `https://volfconsole.carvolf.com`.
+- "Open Garage" (support mode) is browser-only by design on the web. Don't bring it to the app.
+- Never show sample data that could pass for real garages, plans or people.
+
+## Copied from CarVolf BMS
+
+GhostM (`composeApp/.../app/ghostm/`, `docs/design-system.md`), `ui/Status.kt`, sign-in, fingerprint unlock, the
+Keystore session store and the API client core were copied from `CarVolf_BMS-App` at commit `1f41fd3`
+(8 Dec 2026) and renamed to `com.carvolf.volfconsole`. They are now two copies that will drift. When GhostM changes in
+one app, port the change to the other in the same week. A shared library is the long-term fix.
+
+## Build and test
+
+Use Android Studio's bundled JDK and the Android SDK:
+
+```bash
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug :composeApp:compileKotlinIosSimulatorArm64
+```
+
+All three must pass before a change is done. Add or update tests in `shared/src/commonTest` for logic changes.
+
+To see a console area on a phone or emulator without signing in (debug builds only), pass a `ConsoleSection` name:
+
+```bash
+adb shell am start -n com.carvolf.volfconsole.debug/com.carvolf.volfconsole.android.SplashActivity --es section Garages
+```
+
+Look at what you changed on a device before calling UI work done; a passing build doesn't show layout bugs.
+
+## Design system (GhostM): read `docs/design-system.md` before building a screen
+
+The short version:
+
+1. Screens use `Gm*` components only, never Material `Button`, `Card`, `TextField`, `AlertDialog` and so on.
+2. No raw values in screens: colours from `GmTheme.colors`, text from `GmType`, sizes from `GmSpacing`, `GmRadius`,
+   `GmControlSize`, `GmIconSize`. No hex, no `16.dp` in a feature file.
+3. One `Primary` button per screen; everything else `Outline` or `Ghost`. Nothing fully rounded.
+4. Status labels and tones come only from `composeApp/.../app/ui/Status.kt` (`Statuses.<group>`), which mirrors the
+   web's `status.ts`. A group the web doesn't have yet is a `localStatusGroup` and should be added to the web.
+5. Destructive actions (delete, deactivate, archive, cancel, revert, disconnect) open a `GmConfirmDialog` first.
+6. `GmEmptyState` is a full-height lazy list: never put it inside `GmPageColumn`'s scroll.
+7. Icons come from `GmIcons` (Lucide). A new component goes in `ghostm/components/`, the showcase
+   (`GhostMScreen.kt`) and `docs/design-system.md` in the same change.
+
+## Git
+
+- Work on a branch, never on `main`. Open a pull request against `main` on `github.com/CarVolf/CarVolf_Console-App`.
+- Never force-push and never rewrite pushed history.
+- Never commit `local.properties`, keystores, `google-services.json`, `.env` files or any secret. `local.properties`
+  holds the SDK path and debug server settings and stays on each machine.
+- Small commits with a plain message saying what changed and why.
+
+## When several agents work at once
+
+Give each agent its own branch, or its own git worktree, and its own set of files. Two agents editing the same file
+at the same time overwrite each other. Shared files that cause conflicts: `sections/Sections.kt`, `Status.kt`,
+`GmIcons`, `docs/design-system.md`.

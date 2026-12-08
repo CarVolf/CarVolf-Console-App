@@ -1,0 +1,5 @@
+<resources>
+    <color name="splash_background">#131416</color>
+    <!-- The web's white logo variant. -->
+    <color name="splash_ink">#F6F8F9</color>
+</resources>
