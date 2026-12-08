@@ -47,6 +47,8 @@ export ANDROID_HOME="$HOME/Library/Android/sdk"
 ```
 
 All three must pass before a change is done. Add or update tests in `shared/src/commonTest` for logic changes.
+CI (`.github/workflows/build.yml`) runs the same three on every pull request to `main`: Android on Linux, the iOS
+compile on macOS. Each PR run also uploads the debug APK.
 
 To see a console area on a phone or emulator without signing in (debug builds only), pass a `ConsoleSection` name:
 
