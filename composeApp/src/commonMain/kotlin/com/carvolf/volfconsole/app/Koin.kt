@@ -8,6 +8,9 @@ import com.carvolf.volfconsole.shared.api.ApiClient
 import com.carvolf.volfconsole.shared.api.ApiConfig
 import com.carvolf.volfconsole.shared.auth.AuthRepository
 import com.carvolf.volfconsole.shared.auth.SessionStore
+import com.carvolf.volfconsole.app.garages.GarageDetailViewModel
+import com.carvolf.volfconsole.app.garages.GaragesViewModel
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -29,4 +32,6 @@ fun appModule(
     single { AuthRepository(get(), get()) }
     viewModelOf(::SignInViewModel)
     viewModelOf(::AccountViewModel)
+    viewModelOf(::GaragesViewModel)
+    viewModel { (id: String) -> GarageDetailViewModel(get(), id) }
 }

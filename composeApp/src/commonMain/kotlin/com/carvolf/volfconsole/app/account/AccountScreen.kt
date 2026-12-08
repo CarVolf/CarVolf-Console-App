@@ -33,11 +33,13 @@ import com.carvolf.volfconsole.shared.api.Me
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Account tab: who is signed in, the console areas that aren't bottom tabs, fingerprint unlock and sign-out.
+ * Account tab: who is signed in, the console areas that aren't bottom tabs ([sections], only those this admin may
+ * open), fingerprint unlock and sign-out.
  * [onOpenDesignSystem] is set only in debug builds; [onExitDemo] only in the debug demo, which has no session.
  */
 @Composable
 fun AccountScreen(
+    sections: List<ConsoleSection>,
     onOpenSection: (ConsoleSection) -> Unit,
     onExitDemo: (() -> Unit)? = null,
     onOpenDesignSystem: (() -> Unit)? = null,
@@ -56,8 +58,8 @@ fun AccountScreen(
         }
 
         // Outside the account state so these open offline and in the demo too.
-        GmCard(title = "Console", contentPadding = false) {
-            ConsoleSection.more.forEach { section ->
+        if (sections.isNotEmpty()) GmCard(title = "Console", contentPadding = false) {
+            sections.forEach { section ->
                 GmListRow(section.title, description = section.description, leading = {
                     Icon(section.icon, contentDescription = null, tint = colors.textMuted)
                 }, showChevron = true, onClick = { onOpenSection(section) })
@@ -85,7 +87,7 @@ private fun Ready(me: Me, viewModel: AccountViewModel) {
                 GmAvatar(name, size = AvatarSize.Large)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(GmSpacing.xxs)) {
                     Text(name, style = GmType.h4, color = colors.textPrimary)
-                    Text(listOfNotNull(roleLabel(me.role), me.user.email).joinToString(" · "), style = GmType.body, color = colors.textMuted)
+                    Text(listOfNotNull(roleLabel(me.platform.role), me.user.email).joinToString(" · "), style = GmType.body, color = colors.textMuted)
                 }
             }
         }

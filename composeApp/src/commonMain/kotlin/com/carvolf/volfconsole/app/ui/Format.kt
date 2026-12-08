@@ -28,3 +28,10 @@ fun formatNumber(value: Int): String {
 
 /** "1.000" → "1", "2.500" → "2.5": quantities arrive as numeric strings. */
 fun formatQuantity(value: String): String = if ('.' in value) value.trimEnd('0').trimEnd('.') else value
+
+/** "2 Jan 2027", India time. */
+fun formatDate(iso: String?): String? {
+    val instant = iso?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return null
+    val t = instant.toLocalDateTime(IST)
+    return "${t.day} ${MONTHS[t.month.ordinal]} ${t.year}"
+}

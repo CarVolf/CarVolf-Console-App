@@ -16,14 +16,12 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -59,13 +57,14 @@ import com.carvolf.volfconsole.app.ghostm.tokens.GmType
 import com.carvolf.volfconsole.app.ghostm.tokens.Tone
 import com.carvolf.volfconsole.app.resources.Res
 import com.carvolf.volfconsole.app.resources.garage_hero
+import com.carvolf.volfconsole.shared.api.CodeMethod
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 
-private enum class LoginPage { SignIn, ForgotPassword, NewPassword, Verification }
+private enum class LoginPage { SignIn, Code, ForgotPassword }
 
 /**
- * Sign-in plus the account recovery screens, using the shared web sign-in design language.
+ * Sign-in in two steps (email and password, then the authenticator code), plus what to do about a forgotten password.
  * [onExploreDemo] (debug builds only) opens the console shell without a session.
  */
 @Composable
@@ -73,11 +72,13 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), onExploreDemo: ((
     val state by viewModel.state.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     val colors = GmTheme.colors
-    var page by rememberSaveable { mutableStateOf(LoginPage.SignIn) }
+    var forgot by rememberSaveable { mutableStateOf(false) }
     var notice by rememberSaveable { mutableStateOf<String?>(null) }
-    val newPassword = remember { TextFieldState() }
-    val confirmPassword = remember { TextFieldState() }
-    val verificationCode = remember { TextFieldState() }
+    val page = when {
+        state.step == SignInStep.Code -> LoginPage.Code
+        forgot -> LoginPage.ForgotPassword
+        else -> LoginPage.SignIn
+    }
 
     LaunchedEffect(viewModel) {
         snapshotFlow { viewModel.password.text.toString() }.collect { viewModel.onPasswordChanged() }
@@ -85,18 +86,23 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), onExploreDemo: ((
     LaunchedEffect(viewModel) {
         snapshotFlow { viewModel.email.text.toString() }.collect { viewModel.onEmailChanged() }
     }
+    LaunchedEffect(viewModel) {
+        snapshotFlow { viewModel.code.text.toString() }.collect { viewModel.onCodeChanged() }
+    }
 
     val pageTitle = when (page) {
         LoginPage.SignIn -> "Sign In"
+        LoginPage.Code -> "Two-Step Sign-In"
         LoginPage.ForgotPassword -> "Forgot Password?"
-        LoginPage.NewPassword -> "Create New Password"
-        LoginPage.Verification -> "2FA Verification"
     }
     val subtitle = when (page) {
-        LoginPage.SignIn -> "Welcome back to CarVolf Console."
-        LoginPage.ForgotPassword -> "Enter your registered workshop email below. We'll send you a secure link to reset your manager account password."
-        LoginPage.NewPassword -> "Choose a strong, secure password for your workspace account."
-        LoginPage.Verification -> "Enter the 6-digit verification code sent to your registered device."
+        LoginPage.SignIn -> "Sign in with your CarVolf Console account."
+        LoginPage.Code -> if (state.method == CodeMethod.Authenticator) {
+            "Enter the 6-digit code from your authenticator app for CarVolf Console."
+        } else {
+            "Enter one of the backup codes you saved when you set up two-step sign-in. Each code works once."
+        }
+        LoginPage.ForgotPassword -> "Console passwords are reset by a Super Admin."
     }
 
     Box(Modifier.fillMaxSize().background(colors.surface), contentAlignment = Alignment.TopCenter) {
@@ -126,9 +132,13 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), onExploreDemo: ((
                 if (page != LoginPage.SignIn) {
                     GmIconButton(
                         GmIcons.ArrowLeft, "Back",
-                        onClick = { page = LoginPage.SignIn; notice = null },
+                        onClick = {
+                            if (page == LoginPage.Code) viewModel.cancelCode() else forgot = false
+                            notice = null
+                        },
                         modifier = Modifier.align(Alignment.TopStart).padding(start = GmSpacing.md, top = GmSpacing.sm),
                         size = ButtonSize.Medium,
+                        enabled = !state.busy,
                     )
                     Text("CarVolf Console", style = GmType.h4, color = colors.textPrimary,
                         modifier = Modifier.align(Alignment.TopStart).padding(start = 58.dp, top = 19.dp))
@@ -160,11 +170,11 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), onExploreDemo: ((
                             fieldModifier = Modifier.semantics { contentType = ContentType.Password },
                         )
                         state.error?.let { GmAlert(it, tone = Tone.Error) }
-                        GmButton("Sign In", onClick = { focus.clearFocus(); viewModel.signIn() },
+                        GmButton("Continue", onClick = { focus.clearFocus(); viewModel.signIn() },
                             size = ButtonSize.Large, loading = state.busy, fullWidth = true)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
                             Text("Forgot password?", style = GmType.caption, color = colors.textMuted)
-                            GmButton("Ask a super admin", onClick = { page = LoginPage.ForgotPassword; notice = null },
+                            GmButton("Ask a Super Admin", onClick = { forgot = true; notice = null },
                                 variant = ButtonVariant.Link, size = ButtonSize.Small)
                         }
                         if (onExploreDemo != null) {
@@ -172,90 +182,44 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), onExploreDemo: ((
                         }
                     }
 
+                    LoginPage.Code -> GmFieldGroup {
+                        val authenticator = state.method == CodeMethod.Authenticator
+                        GmTextField(
+                            state = viewModel.code,
+                            label = if (authenticator) "Authenticator Code" else "Backup Code",
+                            placeholder = if (authenticator) "6-digit code" else "Backup code",
+                            kind = if (authenticator) FieldKind.Number else FieldKind.Code,
+                            inputTransformation = if (authenticator) DigitsOnly(max = 6) else null,
+                            imeAction = ImeAction.Done,
+                            onImeAction = { focus.clearFocus(); viewModel.verify() },
+                            enabled = !state.busy, error = state.codeError,
+                            fieldModifier = Modifier.semantics { contentType = ContentType.SmsOtpCode },
+                        )
+                        state.error?.let { GmAlert(it, tone = Tone.Error) }
+                        GmButton("Verify", onClick = { focus.clearFocus(); viewModel.verify() },
+                            size = ButtonSize.Large, loading = state.busy, fullWidth = true)
+                        GmButton(
+                            if (authenticator) "Use a backup code instead" else "Use the authenticator app instead",
+                            onClick = { viewModel.useMethod(if (authenticator) CodeMethod.BackupCode else CodeMethod.Authenticator) },
+                            variant = ButtonVariant.Link, size = ButtonSize.Small, enabled = !state.busy,
+                        )
+                        Text(
+                            "Lost your phone? A Super Admin can reset your two-step sign-in in the CarVolf Console on the web.",
+                            style = GmType.caption, color = colors.textMuted,
+                        )
+                    }
+
                     LoginPage.ForgotPassword -> GmFieldGroup {
-                        GmTextField(
-                            state = viewModel.email, label = "Registered Email",
-                            placeholder = "Enter registered email address", kind = FieldKind.Email,
-                            enabled = true, error = state.emailError,
-                            fieldModifier = Modifier.semantics { contentType = ContentType.EmailAddress },
+                        GmAlert(
+                            "Ask another Super Admin to send you a new set-password link from the CarVolf Console on the web. " +
+                                "Links are never sent through this app.",
+                            tone = Tone.Info,
                         )
-                        notice?.let { GmAlert(it, tone = Tone.Info) }
-                        GmButton("Send Reset Link", onClick = {
-                            notice = "Console password resets are handled by the CarVolf platform team. Ask another super admin for a reset link."
-                        }, size = ButtonSize.Large, fullWidth = true)
-                        GmButton("I have a reset link", onClick = { page = LoginPage.NewPassword; notice = null },
-                            variant = ButtonVariant.Link, size = ButtonSize.Small)
-                    }
-
-                    LoginPage.NewPassword -> GmFieldGroup {
-                        GmPasswordField(state = newPassword, label = "New Password", placeholder = "Create a password")
-                        PasswordStrength(newPassword.text.toString())
-                        GmPasswordField(state = confirmPassword, label = "Confirm New Password", placeholder = "Re-enter password")
-                        Text("Password requirements:", style = GmType.label, color = colors.textPrimary)
-                        RequirementLine("Minimum 12 characters", newPassword.text.length >= 12)
-                        RequirementLine("At least one uppercase letter and number",
-                            newPassword.text.any(Char::isUpperCase) && newPassword.text.any(Char::isDigit))
-                        RequirementLine("At least one special symbol",
-                            newPassword.text.any { !it.isLetterOrDigit() })
-                        notice?.let { GmAlert(it, tone = Tone.Info) }
-                        GmButton("Reset Password", onClick = {
-                            notice = if (newPassword.text.length < 12 || newPassword.text.toString() != confirmPassword.text.toString()) {
-                                "Check that both passwords match and meet the requirements."
-                            } else {
-                                "Password reset isn't connected yet. Ask another super admin for help."
-                            }
-                        }, size = ButtonSize.Large, fullWidth = true)
-                        GmButton("Continue to verification", onClick = { page = LoginPage.Verification; notice = null },
-                            variant = ButtonVariant.Link, size = ButtonSize.Small)
-                    }
-
-                    LoginPage.Verification -> GmFieldGroup {
-                        GmTextField(
-                            state = verificationCode, label = null, placeholder = "Enter 6-digit code",
-                            kind = FieldKind.Number, inputTransformation = DigitsOnly(max = 6),
-                        )
-                        notice?.let { GmAlert(it, tone = Tone.Info) }
-                        GmButton("Verify", onClick = {
-                            notice = if (verificationCode.text.length == 6) "Two-step verification isn't connected yet." else "Enter the 6-digit code."
-                        }, size = ButtonSize.Large, fullWidth = true)
-                        Column(Modifier.fillMaxWidth().padding(top = GmSpacing.md), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Didn't receive the code?", style = GmType.caption, color = colors.textMuted)
-                            GmButton("Resend code", onClick = {
-                                notice = "Code delivery isn't connected yet. Ask another super admin for help."
-                            }, variant = ButtonVariant.Link, size = ButtonSize.Small)
-                        }
+                        GmButton("Back to Sign In", onClick = { forgot = false }, variant = ButtonVariant.Outline,
+                            size = ButtonSize.Large, fullWidth = true)
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun PasswordStrength(password: String) {
-    val colors = GmTheme.colors
-    val strong = password.length >= 12 && password.any(Char::isUpperCase) &&
-        password.any(Char::isDigit) && password.any { !it.isLetterOrDigit() }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(4) { index ->
-            Spacer(
-                Modifier.weight(1f).height(3.dp)
-                    .background(if (strong || index < password.length / 4) colors.success else colors.border)
-            )
-        }
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(if (strong) "Strong password" else "Password strength", style = GmType.caption,
-            color = if (strong) colors.successText else colors.textMuted)
-        Text(if (strong) "Safe to proceed" else "Add length and variety", style = GmType.caption, color = colors.textMuted)
-    }
-}
-
-@Composable
-private fun RequirementLine(label: String, met: Boolean) {
-    val colors = GmTheme.colors
-    Row(horizontalArrangement = Arrangement.spacedBy(GmSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-        Text(if (met) "✓" else "○", style = GmType.label, color = if (met) colors.success else colors.textMuted)
-        Text(label, style = GmType.caption, color = colors.textMuted)
     }
 }

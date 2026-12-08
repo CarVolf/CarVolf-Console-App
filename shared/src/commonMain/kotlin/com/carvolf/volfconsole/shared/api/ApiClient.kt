@@ -18,18 +18,24 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 /**
- * The console's mobile API client. Every authenticated call sends the bearer token; the server checks that the
- * person is a CarVolf platform admin on every request. A 401 clears the stored session, which sends the app back
- * to sign-in. The console has no mobile API yet (see AGENTS.md): these paths are provisional, copied from the garage app's
- * /api/v1, and will change to whatever the console API's design settles on.
+ * The console app's API client (/api/console/v1, BMS-CarVolf docs/architecture/console-mobile-api.md). Signing in
+ * takes two calls: [passwordStep] returns a challenge, [codeStep] trades it and a code for the session token. Every
+ * other call sends that token; the server checks on every request that the person is an active console admin with
+ * the area. A 401 on a signed-in call clears the stored session, which sends the app back to sign-in.
+ *
+ * Redirects are never followed: until a server has this API, the console answers its paths with a redirect to the
+ * web sign-in page, which must read as "not connected", not as an unreadable answer. Nothing here logs a token, a
+ * challenge, a code or a body.
  */
 class ApiClient(
     private val config: ApiConfig,
@@ -45,6 +51,7 @@ class ApiClient(
 
     private fun HttpClientConfig<*>.setUp() {
         expectSuccess = false
+        followRedirects = false
         install(ContentNegotiation) { json(json) }
         install(HttpTimeout) {
             connectTimeoutMillis = 15_000
@@ -60,22 +67,44 @@ class ApiClient(
         }
     }
 
-    suspend fun signIn(email: String, password: String): SignInResponse =
-        call(SignInResponse.serializer(), authenticated = false) {
-            http.post("api/v1/auth/sign-in") {
+    /** Email and password. Answers with the challenge for [codeStep]; no session exists yet. */
+    suspend fun passwordStep(email: String, password: String): PasswordStep =
+        call(PasswordStep.serializer(), authenticated = false) {
+            http.post("$BASE/auth/sign-in") {
                 contentType(ContentType.Application.Json)
-                setBody(SignInRequest(email, password))
+                setBody(PasswordRequest(email, password))
+            }
+        }
+
+    /** The code for a [PasswordStep.challenge]. Answers with the session token. */
+    suspend fun codeStep(method: CodeMethod, challenge: String, code: String): SignedIn =
+        call(SignedIn.serializer(), authenticated = false) {
+            http.post("$BASE/auth/two-factor/${method.path}") {
+                contentType(ContentType.Application.Json)
+                setBody(CodeRequest(challenge, code))
             }
         }
 
     suspend fun signOut() {
-        call(kotlinx.serialization.json.JsonElement.serializer(), authenticated = true) {
-            http.post("api/v1/auth/sign-out") { withSession() }
+        call(JsonElement.serializer(), authenticated = true) {
+            http.post("$BASE/auth/sign-out") { withSession() }
         }
     }
 
     suspend fun me(): Me = call(Me.serializer(), authenticated = true) {
-        http.get("api/v1/me") { withSession() }
+        http.get("$BASE/me") { withSession() }
+    }
+
+    suspend fun searchGarages(search: GarageSearch): GaragePage = call(GaragePage.serializer(), authenticated = true) {
+        http.post("$BASE/garages/search") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(search)
+        }
+    }
+
+    suspend fun garage(id: String): GarageDetail = call(GarageDetail.serializer(), authenticated = true) {
+        http.get("$BASE/garages/${id.encodeURLPathPart()}") { withSession() }
     }
 
     private fun HttpRequestBuilder.withSession() {
@@ -86,20 +115,6 @@ class ApiClient(
         serializer: KSerializer<T>,
         authenticated: Boolean,
         request: suspend () -> HttpResponse,
-    ): T = decode(authenticated, request) { text, status ->
-        json.decodeFromString(Envelope.serializer(serializer), text).data
-    }
-
-    /** For steps whose answer is { data: null, message }: returns the message. */
-    private suspend fun message(authenticated: Boolean, request: suspend () -> HttpResponse): String? =
-        decode(authenticated, request) { text, _ ->
-            json.decodeFromString(Envelope.serializer(kotlinx.serialization.json.JsonElement.serializer()), text).message
-        }
-
-    private suspend fun <T> decode(
-        authenticated: Boolean,
-        request: suspend () -> HttpResponse,
-        read: (text: String, status: Int) -> T,
     ): T {
         val response = try {
             request()
@@ -108,28 +123,50 @@ class ApiClient(
         } catch (e: Exception) {
             // The cause goes to the log (logcat on Android) so a failure that never reaches the server can be
             // told apart: DNS, TLS, timeout, or a bug building the request. It names no body, so no password.
-            println("CarVolf API: request failed before an answer: $e")
+            println("CarVolf API: request failed before an answer: ${e::class.simpleName}")
             throw ApiException(0, ApiException.NETWORK, "Can't reach CarVolf. Check the connection and try again.", cause = e)
         }
+        val status = response.status.value
+        if (status in 300..399) throw notConnected(status)
         val text = response.bodyAsText()
         if (response.status.isSuccess()) {
             return try {
-                read(text, response.status.value)
+                json.decodeFromString(Envelope.serializer(serializer), text).data
             } catch (e: SerializationException) {
-                throw ApiException(response.status.value, ApiException.UNEXPECTED, "The server sent an answer the app can't read. Update the app.")
+                // A 200 that isn't the API's envelope is a web page: this server doesn't have the API.
+                if (!text.trimStart().startsWith("{")) throw notConnected(status)
+                throw ApiException(status, ApiException.UNEXPECTED, "The server sent an answer the app can't read. Update the app.")
+            } catch (e: IllegalArgumentException) {
+                if (!text.trimStart().startsWith("{")) throw notConnected(status)
+                throw ApiException(status, ApiException.UNEXPECTED, "The server sent an answer the app can't read. Update the app.")
             }
         }
         val error = try {
             json.decodeFromString(ErrorEnvelope.serializer(), text).error
         } catch (e: SerializationException) {
             null
+        } catch (e: IllegalArgumentException) {
+            null
         }
-        if (authenticated && response.status.value == 401) session.clear()
+        // Switched off, the API answers 404 to every path, sign-in included.
+        if (error == null && status == 404 || !authenticated && status == 404) throw notConnected(status)
+        if (authenticated && status == 401) session.clear()
         throw ApiException(
-            status = response.status.value,
+            status = status,
             code = error?.code ?: ApiException.UNEXPECTED,
-            message = error?.message ?: "The server answered ${response.status.value}. Try again in a minute.",
+            message = error?.message ?: "The server answered $status. Try again in a minute.",
             fieldErrors = error?.fieldErrors ?: emptyMap(),
+            retryAfterSeconds = response.headers[HttpHeaders.RetryAfter]?.toIntOrNull(),
         )
+    }
+
+    private fun notConnected(status: Int) = ApiException(
+        status,
+        ApiException.NOT_CONNECTED,
+        "This server doesn't have the CarVolf Console app's API yet. Use the console on the web for now.",
+    )
+
+    private companion object {
+        const val BASE = "api/console/v1"
     }
 }
