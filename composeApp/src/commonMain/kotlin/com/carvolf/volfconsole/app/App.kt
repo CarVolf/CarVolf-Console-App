@@ -24,6 +24,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.carvolf.volfconsole.app.account.AccountScreen
+import com.carvolf.volfconsole.app.garages.GarageDetailScreen
+import com.carvolf.volfconsole.app.garages.GaragesScreen
 import com.carvolf.volfconsole.app.ghostm.GhostMTheme
 import com.carvolf.volfconsole.app.ghostm.GmIcons
 import com.carvolf.volfconsole.app.ghostm.components.ButtonVariant
@@ -52,6 +54,8 @@ import org.koin.compose.koinInject
 /** An area opened from Account, with a back arrow. */
 @Serializable data class SectionRoute(val section: String)
 @Serializable data object AccountRoute
+/** One garage, opened from the Garages tab. */
+@Serializable data class GarageRoute(val id: String)
 @Serializable data object DesignSystemRoute
 
 private val ACCOUNT_ITEM = GmNavItem("Account", GmIcons.User)
@@ -80,8 +84,9 @@ fun App(startSection: String? = null) {
 }
 
 /**
- * Reads /me before showing the console. The server decides who is a console admin (role "super_admin" or "admin"
- * on the web) and refuses everyone else; the app doesn't gate on [com.carvolf.volfconsole.shared.api.Me.role].
+ * Reads /me before showing the console. The server decides who is a console admin and refuses everyone else; the app
+ * only hides the areas the admin hasn't been given ([com.carvolf.volfconsole.shared.api.Platform.areas]). The server
+ * checks every call regardless.
  */
 @Composable
 private fun SignedIn() {
@@ -99,7 +104,7 @@ private fun SignedIn() {
         }
     }
     when {
-        me != null -> Main()
+        me != null -> Main(areas = me?.platform?.areas ?: emptyList())
         error != null -> GmPage {
             val scope = rememberCoroutineScope()
             GmEmptyState(error ?: "", icon = GmIcons.CircleAlert, action = {
@@ -113,20 +118,27 @@ private fun SignedIn() {
     }
 }
 
-/** The console: one bottom tab per [ConsoleSection.tabs] entry, then Account. [onExitDemo] is set only in the debug demo. */
+/**
+ * The console: one bottom tab per [ConsoleSection.tabs] entry the admin may open, then Account. [areas] are the
+ * admin's console areas; null in the debug demo, which has no session and shows every area without data.
+ * [onExitDemo] is set only in the demo.
+ */
 @Composable
-private fun Main(startSection: String? = null, onExitDemo: (() -> Unit)? = null) {
+private fun Main(areas: List<String>? = null, startSection: String? = null, onExitDemo: (() -> Unit)? = null) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
     val environment = koinInject<AppEnvironment>()
 
-    val routes: List<Any> = ConsoleSection.tabs.map { TabRoute(it.name) } + AccountRoute
-    val items = ConsoleSection.tabs.map { GmNavItem(it.title, it.icon) } + ACCOUNT_ITEM
+    val demo = areas == null
+    val tabs = ConsoleSection.tabs.filter { it.openTo(areas) }
+    val more = ConsoleSection.more.filter { it.openTo(areas) }
+    val routes: List<Any> = tabs.map { TabRoute(it.name) } + AccountRoute
+    val items = tabs.map { GmNavItem(it.title, it.icon) } + ACCOUNT_ITEM
     val current = when {
         destination?.hasRoute(AccountRoute::class) == true -> routes.lastIndex
         destination?.hasRoute(TabRoute::class) == true ->
-            ConsoleSection.tabs.indexOfFirst { it.name == entry?.toRoute<TabRoute>()?.section }
+            tabs.indexOfFirst { it.name == entry?.toRoute<TabRoute>()?.section }
         else -> -1
     }
 
@@ -143,20 +155,28 @@ private fun Main(startSection: String? = null, onExitDemo: (() -> Unit)? = null)
             })
         },
     ) {
-        val start = ConsoleSection.byName(startSection ?: "")?.let { if (it.tab) TabRoute(it.name) else null } ?: routes.first()
-        if (startSection != null && ConsoleSection.byName(startSection)?.tab == false) {
+        val start = ConsoleSection.byName(startSection ?: "")?.takeIf { it.tab && it in tabs }?.let { TabRoute(it.name) } ?: routes.first()
+        if (startSection != null && ConsoleSection.byName(startSection)?.let { !it.tab && it in more } == true) {
             LaunchedEffect(Unit) { nav.navigate(SectionRoute(startSection)) }
         }
         Box(Modifier.fillMaxSize()) {
             NavHost(nav, startDestination = start) {
                 composable<TabRoute> { e ->
-                    ConsoleSection.byName(e.toRoute<TabRoute>().section)?.let { SectionScreen(it) }
+                    when (val section = ConsoleSection.byName(e.toRoute<TabRoute>().section)) {
+                        null -> Unit
+                        ConsoleSection.Garages -> if (demo) SectionScreen(section) else GaragesScreen(onOpen = { nav.navigate(GarageRoute(it)) })
+                        else -> SectionScreen(section)
+                    }
                 }
                 composable<SectionRoute> { e ->
                     ConsoleSection.byName(e.toRoute<SectionRoute>().section)?.let { SectionScreen(it, onBack = { nav.popBackStack() }) }
                 }
+                if (!demo) composable<GarageRoute> { e ->
+                    GarageDetailScreen(e.toRoute<GarageRoute>().id, onBack = { nav.popBackStack() })
+                }
                 composable<AccountRoute> {
                     AccountScreen(
+                        sections = more,
                         onOpenSection = { nav.navigate(SectionRoute(it.name)) },
                         onExitDemo = onExitDemo,
                         onOpenDesignSystem = if (environment.developerTools) ({ nav.navigate(DesignSystemRoute) }) else null,

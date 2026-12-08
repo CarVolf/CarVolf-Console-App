@@ -2,11 +2,16 @@ package com.carvolf.volfconsole.shared.auth
 
 import com.carvolf.volfconsole.shared.api.ApiClient
 import com.carvolf.volfconsole.shared.api.ApiException
+import com.carvolf.volfconsole.shared.api.CodeMethod
 import com.carvolf.volfconsole.shared.api.Me
+import com.carvolf.volfconsole.shared.api.PasswordStep
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Sign-in, sign-out and the current person. The token itself stays in [SessionStore]. */
+/**
+ * Two-step sign-in, sign-out and the current person. The token itself stays in [SessionStore]; the challenge between
+ * the two steps stays with the caller, in memory only.
+ */
 class AuthRepository(private val api: ApiClient, private val session: SessionStore) {
     val signedIn = session.signedIn
 
@@ -15,8 +20,12 @@ class AuthRepository(private val api: ApiClient, private val session: SessionSto
     /** The last /me read for this session (null until read, and after sign-out). */
     val current: StateFlow<Me?> = _current
 
-    suspend fun signIn(email: String, password: String) {
-        val result = api.signIn(email.trim(), password)
+    /** Step one: email and password. Signs nobody in; returns the challenge for [completeSignIn]. */
+    suspend fun startSignIn(email: String, password: String): PasswordStep = api.passwordStep(email.trim(), password)
+
+    /** Step two: the code. Stores the new session, replacing any earlier one on this phone. */
+    suspend fun completeSignIn(challenge: String, method: CodeMethod, code: String) {
+        val result = api.codeStep(method, challenge, code.trim())
         session.clear()
         _current.value = null
         session.saveToken(result.token)

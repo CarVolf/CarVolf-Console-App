@@ -2,6 +2,8 @@ package com.carvolf.volfconsole.shared
 
 import com.carvolf.volfconsole.shared.api.ApiClient
 import com.carvolf.volfconsole.shared.api.ApiConfig
+import com.carvolf.volfconsole.shared.api.ApiException
+import com.carvolf.volfconsole.shared.api.CodeMethod
 import com.carvolf.volfconsole.shared.auth.AuthRepository
 import com.carvolf.volfconsole.shared.auth.InMemorySessionStore
 import io.ktor.client.engine.mock.MockEngine
@@ -12,19 +14,25 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AuthRepositoryTest {
     private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
 
-    private fun repository(session: InMemorySessionStore): AuthRepository {
+    private fun repository(session: InMemorySessionStore, wrongCode: Boolean = false): AuthRepository {
         val engine = MockEngine { request ->
             when (request.url.encodedPath) {
-                "/api/v1/me" -> respond(
-                    """{"data":{"user":{"id":"u1","name":"Ravi","email":"r@x.in"},"role":"super_admin"}}""",
+                "/api/console/v1/me" -> respond(
+                    """{"data":{"user":{"id":"u1","name":"Asha Rao","email":"asha@carvolf.in"},"platform":{"role":"super_admin","areas":["garages"]}}}""",
                     HttpStatusCode.OK, jsonHeaders,
                 )
-                "/api/v1/auth/sign-in" -> respond("""{"data":{"token":"new.sig","user":{"id":"u2","name":"B","email":"b@x.in"}}}""", HttpStatusCode.OK, jsonHeaders)
+                "/api/console/v1/auth/sign-in" -> respond("""{"data":{"twoFactorRequired":true,"challenge":"ch.sig","methods":["totp","backup_code"]}}""", HttpStatusCode.OK, jsonHeaders)
+                "/api/console/v1/auth/two-factor/totp" ->
+                    if (wrongCode) respond("""{"error":{"code":"invalid_code","message":"That code didn't work."}}""", HttpStatusCode.Unauthorized, jsonHeaders)
+                    else respond("""{"data":{"token":"new.sig","user":{"id":"u2","name":"Imran","email":"imran@carvolf.in"}}}""", HttpStatusCode.OK, jsonHeaders)
                 else -> respond("""{"data":null}""", HttpStatusCode.OK, jsonHeaders)
             }
         }
@@ -36,7 +44,32 @@ class AuthRepositoryTest {
         val auth = repository(InMemorySessionStore().apply { saveToken("t.s") })
         assertNull(auth.current.value)
         auth.me()
-        assertEquals("super_admin", auth.current.value?.role)
+        assertEquals("super_admin", auth.current.value?.platform?.role)
+    }
+
+    @Test
+    fun thePasswordAloneSignsNobodyIn() = runTest {
+        val session = InMemorySessionStore()
+        val step = repository(session).startSignIn(" asha@carvolf.in ", "pw")
+        assertEquals("ch.sig", step.challenge)
+        assertFalse(session.signedIn.value)
+    }
+
+    @Test
+    fun theCodeStoresTheNewSessionAndDropsThePreviousPerson() = runTest {
+        val session = InMemorySessionStore().apply { saveToken("t.s") }
+        val auth = repository(session)
+        auth.me()
+        auth.completeSignIn("ch.sig", CodeMethod.Authenticator, " 123456 ")
+        assertNull(auth.current.value)
+        assertEquals("new.sig", session.token())
+    }
+
+    @Test
+    fun aWrongCodeStoresNothing() = runTest {
+        val session = InMemorySessionStore()
+        assertFailsWith<ApiException> { repository(session, wrongCode = true).completeSignIn("ch.sig", CodeMethod.Authenticator, "000000") }
+        assertFalse(session.signedIn.value)
     }
 
     @Test
@@ -46,20 +79,12 @@ class AuthRepositoryTest {
         auth.me()
         auth.signOut()
         assertNull(auth.current.value)
+        assertFalse(session.signedIn.value)
 
         session.saveToken("t.s")
         auth.me()
         auth.forgetOnThisDevice()
         assertNull(auth.current.value)
-    }
-
-    @Test
-    fun signInDropsThePreviousPerson() = runTest {
-        val session = InMemorySessionStore().apply { saveToken("t.s") }
-        val auth = repository(session)
-        auth.me()
-        auth.signIn("b@x.in", "pw")
-        assertNull(auth.current.value)
-        assertEquals("new.sig", session.token())
+        assertTrue(!session.signedIn.value)
     }
 }
