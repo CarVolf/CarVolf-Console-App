@@ -16,6 +16,11 @@ interface SessionStore {
 
     /** Forgets the token. */
     fun clear()
+
+    /** The email of the last sign-in on this phone, to fill in next time. Not a secret; kept after sign-out. */
+    fun lastEmail(): String? = null
+
+    fun saveLastEmail(email: String) {}
 }
 
 /** In-memory store for tests and previews. */
@@ -32,5 +37,11 @@ class InMemorySessionStore : SessionStore {
     override fun clear() {
         token = null
         state.value = false
+    }
+
+    private var email: String? = null
+    override fun lastEmail() = email
+    override fun saveLastEmail(email: String) {
+        this.email = email
     }
 }

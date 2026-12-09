@@ -20,8 +20,12 @@ class AuthRepository(private val api: ApiClient, private val session: SessionSto
     /** The last /me read for this session (null until read, and after sign-out). */
     val current: StateFlow<Me?> = _current
 
-    /** Step one: email and password. Signs nobody in; returns the challenge for [completeSignIn]. */
-    suspend fun startSignIn(email: String, password: String): PasswordStep = api.passwordStep(email.trim(), password)
+    /** The email of the last sign-in on this phone, or null. */
+    val lastEmail: String? get() = session.lastEmail()
+
+    /** Step one: email and password. Signs nobody in; returns the challenge for [completeSignIn]. Remembers the email once the password is accepted. */
+    suspend fun startSignIn(email: String, password: String): PasswordStep =
+        api.passwordStep(email.trim(), password).also { session.saveLastEmail(email.trim()) }
 
     /** Step two: the code. Stores the new session, replacing any earlier one on this phone. */
     suspend fun completeSignIn(challenge: String, method: CodeMethod, code: String) {
