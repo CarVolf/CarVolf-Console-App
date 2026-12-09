@@ -71,7 +71,7 @@ fun ActionDialog(
     }
 }
 
-/** A confirm dialog for a write without a field (approve a garage, activate): busy state and the refusal shown inside. */
+/** A confirm dialog for a write without a field (approve a garage, activate, delete): busy state and the refusal shown inside. */
 @Composable
 fun ActionConfirm(
     title: String,
@@ -81,6 +81,7 @@ fun ActionConfirm(
     error: ActionError?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    destructive: Boolean = false,
 ) {
     GmDialog(
         title,
@@ -88,7 +89,7 @@ fun ActionConfirm(
         description = description,
         buttons = {
             GmButton("Cancel", onClick = onDismiss, variant = ButtonVariant.Outline, enabled = !busy)
-            GmButton(confirmLabel, onClick = onConfirm, loading = busy)
+            GmButton(confirmLabel, onClick = onConfirm, variant = if (destructive) ButtonVariant.Destructive else ButtonVariant.Primary, loading = busy)
         },
         content = error?.let { e -> { GmAlert(e.message, tone = Tone.Error) } },
     )

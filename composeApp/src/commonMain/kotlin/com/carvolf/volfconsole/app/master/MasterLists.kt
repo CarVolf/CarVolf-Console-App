@@ -22,6 +22,9 @@ enum class MasterList(val title: String, val description: String, val group: Str
 
     fun openTo(granted: List<String>?) = granted == null || area in granted
 
+    /** States and cities can be added and edited in the app; deleting them is Super Admin only (the server checks). */
+    val editable get() = this == States || this == Cities
+
     companion object {
         fun byName(name: String) = entries.firstOrNull { it.name == name }
     }

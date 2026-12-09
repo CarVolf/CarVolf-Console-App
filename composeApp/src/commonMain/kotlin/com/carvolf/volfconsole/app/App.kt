@@ -142,7 +142,7 @@ private fun SignedIn() {
         }
     }
     when {
-        me != null -> Main(areas = me?.platform?.areas ?: emptyList())
+        me != null -> Main(areas = me?.platform?.areas ?: emptyList(), superAdmin = me?.platform?.superAdmin == true)
         error != null -> GmPage {
             val scope = rememberCoroutineScope()
             GmEmptyState(error ?: "", icon = GmIcons.CircleAlert, action = {
@@ -159,10 +159,10 @@ private fun SignedIn() {
 /**
  * The console: one bottom tab per [ConsoleSection.tabs] entry the admin may open, then Account. [areas] are the
  * admin's console areas; null in the debug demo, which has no session and shows every area without data.
- * [onExitDemo] is set only in the demo.
+ * [superAdmin] offers what only a Super Admin may do (the server checks again). [onExitDemo] is set only in the demo.
  */
 @Composable
-private fun Main(areas: List<String>? = null, startSection: String? = null, onExitDemo: (() -> Unit)? = null) {
+private fun Main(areas: List<String>? = null, superAdmin: Boolean = false, startSection: String? = null, onExitDemo: (() -> Unit)? = null) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
@@ -229,7 +229,7 @@ private fun Main(areas: List<String>? = null, startSection: String? = null, onEx
                     when (val list = MasterList.byName(e.toRoute<MasterRoute>().list)) {
                         null -> Unit
                         MasterList.Services -> ServicesMasterScreen(onBack = { nav.popBackStack() })
-                        else -> MasterListScreen(list, onBack = { nav.popBackStack() })
+                        else -> MasterListScreen(list, onBack = { nav.popBackStack() }, superAdmin = superAdmin)
                     }
                 }
                 if (!demo) composable<GarageFeaturesRoute> { e ->

@@ -4,9 +4,12 @@ import com.carvolf.volfconsole.shared.api.ApiClient
 import com.carvolf.volfconsole.shared.api.ApiConfig
 import com.carvolf.volfconsole.shared.api.ApiException
 import com.carvolf.volfconsole.shared.api.ApproveChange
+import com.carvolf.volfconsole.shared.api.CityInput
 import com.carvolf.volfconsole.shared.api.FeatureChange
 import com.carvolf.volfconsole.shared.api.GarageStatusChange
+import com.carvolf.volfconsole.shared.api.MasterPage
 import com.carvolf.volfconsole.shared.api.RejectChange
+import com.carvolf.volfconsole.shared.api.StateInput
 import com.carvolf.volfconsole.shared.auth.InMemorySessionStore
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -16,6 +19,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -97,5 +101,50 @@ class WriteApiTest {
             respond("""{"data":{"garages":3,"changes":3},"message":"Inventory follows the plan again for 3 garages."}""", HttpStatusCode.OK, jsonHeaders)
         }
         assertEquals("Inventory follows the plan again for 3 garages.", client(engine).changeEveryGaragesFeatures(FeatureChange(listOf("inventory"), "plan")))
+    }
+
+    @Test
+    fun aNewStateIsAPostAndAnEditIsAPutToItsId() = runTest {
+        val seen = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            seen += "${request.method.value} ${request.url.encodedPath} ${request.body.toByteArray().decodeToString()}"
+            respond("""{"data":{"id":"s1"},"message":"State saved."}""", HttpStatusCode.OK, jsonHeaders)
+        }
+        val input = StateInput("Test State", "ZZ", "98", isUnionTerritory = false)
+        assertEquals("State saved.", client(engine).saveState(null, input))
+        client(engine).saveState("s1", input.copy(isUnionTerritory = true))
+        val body = """{"name":"Test State","code":"ZZ","gstCode":"98","isUnionTerritory":"""
+        assertEquals(listOf("POST /api/console/v1/master/locations/states ${body}false}", "PUT /api/console/v1/master/locations/states/s1 ${body}true}"), seen)
+    }
+
+    @Test
+    fun aCityCarriesItsStateAndADeleteSendsNoBody() = runTest {
+        val seen = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            seen += "${request.method.value} ${request.url.encodedPath} ${request.body.toByteArray().decodeToString()}"
+            respond("""{"data":null,"message":"Done."}""", HttpStatusCode.OK, jsonHeaders)
+        }
+        client(engine).saveCity(null, CityInput("s1", "Test City"))
+        client(engine).deleteCity("c1")
+        client(engine).deleteState("s1")
+        assertEquals(
+            listOf(
+                """POST /api/console/v1/master/locations/cities {"stateId":"s1","name":"Test City"}""",
+                "DELETE /api/console/v1/master/locations/cities/c1 ",
+                "DELETE /api/console/v1/master/locations/states/s1 ",
+            ),
+            seen,
+        )
+    }
+
+    @Test
+    fun aRowsEditValuesArePlainStringsAndBooleans() {
+        val page = Json { ignoreUnknownKeys = true }.decodeFromString(
+            MasterPage.serializer(),
+            """{"items":[{"id":"s1","name":"Test State","detail":"ZZ · GST 98","meta":null,"status":null,"values":{"name":"Test State","code":"ZZ","gstCode":"98","isUnionTerritory":true}}]}""",
+        )
+        val values = page.items.single().values!!
+        assertEquals("ZZ", values["code"]!!.content)
+        assertEquals(true, values["isUnionTerritory"]!!.content.toBoolean())
     }
 }
