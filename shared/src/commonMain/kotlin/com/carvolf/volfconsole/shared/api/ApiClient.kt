@@ -23,6 +23,7 @@ import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -160,6 +161,29 @@ class ApiClient(
         http.get("$BASE/master/services") { withSession() }
     }
 
+    // Writes. Each answers with the server's own message ("Change approved and applied."), shown as a toast. The
+    // server runs the web's action, so the same rules and audit apply; a refusal is an ApiException (409, or 422 with
+    // fieldErrors for the dialog's field).
+
+    suspend fun approveChange(id: String, change: ApproveChange): String = write("$BASE/approvals/${id.encodeURLPathPart()}/approve", change)
+
+    suspend fun rejectChange(id: String, change: RejectChange): String = write("$BASE/approvals/${id.encodeURLPathPart()}/reject", change)
+
+    suspend fun approveGarage(id: String): String = write<JsonElement>("$BASE/garages/${id.encodeURLPathPart()}/approve", null)
+
+    suspend fun setGarageStatus(id: String, change: GarageStatusChange): String = write("$BASE/garages/${id.encodeURLPathPart()}/status", change)
+
+    private suspend inline fun <reified B : Any> write(path: String, body: B?): String =
+        callEnvelope(JsonElement.serializer().nullable, authenticated = true) {
+            http.post(path) {
+                withSession()
+                if (body != null) {
+                    contentType(ContentType.Application.Json)
+                    setBody(body)
+                }
+            }
+        }.message ?: "Done."
+
     private fun HttpRequestBuilder.withSession() {
         session.token()?.let { bearerAuth(it) }
     }
@@ -168,7 +192,13 @@ class ApiClient(
         serializer: KSerializer<T>,
         authenticated: Boolean,
         request: suspend () -> HttpResponse,
-    ): T {
+    ): T = callEnvelope(serializer, authenticated, request).data
+
+    private suspend fun <T> callEnvelope(
+        serializer: KSerializer<T>,
+        authenticated: Boolean,
+        request: suspend () -> HttpResponse,
+    ): Envelope<T> {
         val response = try {
             request()
         } catch (e: CancellationException) {
@@ -184,7 +214,7 @@ class ApiClient(
         val text = response.bodyAsText()
         if (response.status.isSuccess()) {
             return try {
-                json.decodeFromString(Envelope.serializer(serializer), text).data
+                json.decodeFromString(Envelope.serializer(serializer), text)
             } catch (e: SerializationException) {
                 // A 200 that isn't the API's envelope is a web page: this server doesn't have the API.
                 if (!text.trimStart().startsWith("{")) throw notConnected(status)
