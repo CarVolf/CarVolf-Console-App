@@ -34,6 +34,7 @@ fun ActionDialog(
     destructive: Boolean = false,
     fieldKey: String = "reason",
     confirmEnabled: Boolean = true,
+    maxLength: Int = NOTE_MAX,
     extra: (@Composable () -> Unit)? = null,
 ) {
     val text = rememberTextFieldState()
@@ -64,7 +65,7 @@ fun ActionDialog(
             helper = helper,
             error = fieldError,
             lines = 3,
-            inputTransformation = InputTransformation.maxLengthTrim(NOTE_MAX),
+            inputTransformation = InputTransformation.maxLengthTrim(maxLength),
             enabled = !busy,
         )
     }
