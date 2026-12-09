@@ -35,3 +35,11 @@ fun formatDate(iso: String?): String? {
     val t = instant.toLocalDateTime(IST)
     return "${t.day} ${MONTHS[t.month.ordinal]} ${t.year}"
 }
+
+/** "₹2,490" or "₹2,490.50" from paise, Indian grouping. */
+fun formatRupees(paise: Long): String {
+    val rupees = paise / 100
+    val rest = (paise % 100).toInt()
+    val whole = formatNumber(rupees.toInt())
+    return if (rest == 0) "₹$whole" else "₹$whole.${rest.toString().padStart(2, '0')}"
+}

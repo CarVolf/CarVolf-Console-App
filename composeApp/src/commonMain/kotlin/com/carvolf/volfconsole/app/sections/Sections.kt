@@ -19,15 +19,15 @@ enum class ConsoleSection(
     val connected: Boolean = false,
 ) {
     Garages("Garages", "Onboard garages, see their status, plan and branches.", "garages", GmIcons.Store, tab = true, areas = listOf("garages"), connected = true),
-    Approvals("Approvals", "Review and approve requests from garages.", "approvals", GmIcons.ClipboardCheck, tab = true, areas = listOf("approvals")),
-    Plans("Plans", "Subscriptions, add-ons and module access.", "plans", GmIcons.Package, tab = true, areas = listOf("plans")),
+    Approvals("Approvals", "Review and approve requests from garages.", "approvals", GmIcons.ClipboardCheck, tab = true, areas = listOf("approvals"), connected = true),
+    Plans("Plans", "Subscriptions, add-ons and module access.", "plans", GmIcons.Package, tab = true, areas = listOf("plans"), connected = true),
     Master(
         "Master Data", "Vehicles, parts, services and locations shared by every garage.", "master", GmIcons.Car, tab = true,
-        areas = listOf("vehicle_master", "service_master", "locations", "parts_master"),
+        areas = listOf("vehicle_master", "service_master", "locations", "parts_master"), connected = true,
     ),
-    Features("Features", "Turn features on or off across the platform.", "features", GmIcons.Settings, tab = false, areas = listOf("features")),
-    Users("Console Users", "Who can sign in to the console, and their roles.", "users", GmIcons.Users, tab = false, areas = listOf("admins")),
-    Branding("Branding", "CarVolf's logo and colours on the platform.", "branding", GmIcons.Palette, tab = false, areas = listOf("branding")),
+    Features("Features", "Turn features on or off across the platform.", "features", GmIcons.Settings, tab = false, areas = listOf("features"), connected = true),
+    Users("Console Users", "Who can sign in to the console, and their roles.", "users", GmIcons.Users, tab = false, areas = listOf("admins"), connected = true),
+    Branding("Branding", "CarVolf's logo and colours on the platform.", "branding", GmIcons.Palette, tab = false, areas = listOf("branding"), connected = true),
     ;
 
     /** Whether an admin with [granted] areas may open this one. Null means no session (the debug demo): every area. */

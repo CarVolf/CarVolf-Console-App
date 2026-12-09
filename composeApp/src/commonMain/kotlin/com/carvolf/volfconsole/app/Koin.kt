@@ -8,6 +8,15 @@ import com.carvolf.volfconsole.shared.api.ApiClient
 import com.carvolf.volfconsole.shared.api.ApiConfig
 import com.carvolf.volfconsole.shared.auth.AuthRepository
 import com.carvolf.volfconsole.shared.auth.SessionStore
+import com.carvolf.volfconsole.app.approvals.ApprovalsViewModel
+import com.carvolf.volfconsole.app.branding.BrandingViewModel
+import com.carvolf.volfconsole.app.features.FeaturesViewModel
+import com.carvolf.volfconsole.app.features.GarageFeaturesViewModel
+import com.carvolf.volfconsole.app.master.MasterList
+import com.carvolf.volfconsole.app.master.MasterListViewModel
+import com.carvolf.volfconsole.app.master.ServicesMasterViewModel
+import com.carvolf.volfconsole.app.plans.PlansViewModel
+import com.carvolf.volfconsole.app.users.UsersViewModel
 import com.carvolf.volfconsole.app.garages.GarageDetailViewModel
 import com.carvolf.volfconsole.app.garages.GaragesViewModel
 import org.koin.core.module.dsl.viewModel
@@ -33,5 +42,13 @@ fun appModule(
     viewModelOf(::SignInViewModel)
     viewModelOf(::AccountViewModel)
     viewModelOf(::GaragesViewModel)
+    viewModelOf(::ApprovalsViewModel)
+    viewModelOf(::PlansViewModel)
+    viewModel { (list: MasterList) -> MasterListViewModel(get(), list) }
+    viewModelOf(::ServicesMasterViewModel)
+    viewModelOf(::FeaturesViewModel)
+    viewModel { (id: String) -> GarageFeaturesViewModel(get(), id) }
+    viewModelOf(::UsersViewModel)
+    viewModelOf(::BrandingViewModel)
     viewModel { (id: String) -> GarageDetailViewModel(get(), id) }
 }

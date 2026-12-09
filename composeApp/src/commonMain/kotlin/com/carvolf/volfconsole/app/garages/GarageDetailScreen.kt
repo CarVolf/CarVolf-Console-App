@@ -36,7 +36,12 @@ import org.koin.core.parameter.parametersOf
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GarageDetailScreen(id: String, onBack: () -> Unit, viewModel: GarageDetailViewModel = koinViewModel(key = "garage-$id") { parametersOf(id) }) {
+fun GarageDetailScreen(
+    id: String,
+    onBack: () -> Unit,
+    /** Opens the garage's features; null when the admin can't see Features. */
+    onOpenFeatures: (() -> Unit)? = null,
+    viewModel: GarageDetailViewModel = koinViewModel(key = "garage-$id") { parametersOf(id) }) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val ready = state as? GarageDetailState.Ready
     GmPage(topBar = { GmTopBar(ready?.garage?.name ?: "Garage", onBack = onBack, subtitle = ready?.garage?.code, monoTitle = false) }) { padding ->
@@ -45,7 +50,7 @@ fun GarageDetailScreen(id: String, onBack: () -> Unit, viewModel: GarageDetailVi
                 GarageDetailState.Loading -> GmLoadingState()
                 is GarageDetailState.Failed -> GmErrorState(s.message, onRetry = viewModel::load)
                 is GarageDetailState.Ready -> PullToRefreshBox(isRefreshing = s.refreshing, onRefresh = viewModel::load, modifier = Modifier.fillMaxSize()) {
-                    GarageDetailContent(s.garage)
+                    GarageDetailContent(s.garage, onOpenFeatures)
                 }
             }
         }
@@ -53,7 +58,7 @@ fun GarageDetailScreen(id: String, onBack: () -> Unit, viewModel: GarageDetailVi
 }
 
 @Composable
-private fun GarageDetailContent(g: GarageDetail) {
+private fun GarageDetailContent(g: GarageDetail, onOpenFeatures: (() -> Unit)?) {
     GmPageColumn {
         GmCard(title = "Status", headerAction = { GmStatusBadge(Statuses.garageStatus.label(g.status), Statuses.garageStatus.tone(g.status)) }) {
             Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.md)) {
@@ -69,6 +74,12 @@ private fun GarageDetailContent(g: GarageDetail) {
                 }
                 GmKeyValue("Joined", formatDate(g.createdAt) ?: "")
                 formatDate(g.approvedAt)?.let { GmKeyValue("Approved", it) }
+            }
+        }
+
+        if (onOpenFeatures != null) {
+            GmCard(contentPadding = false) {
+                GmListRow(title = "Features", description = "What this garage's plan gives, and what CarVolf changed.", showChevron = true, onClick = onOpenFeatures)
             }
         }
 
