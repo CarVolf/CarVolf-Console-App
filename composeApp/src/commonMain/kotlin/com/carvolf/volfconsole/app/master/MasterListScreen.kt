@@ -7,14 +7,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.carvolf.volfconsole.app.ghostm.GmIcons
+import com.carvolf.volfconsole.app.ghostm.components.ButtonSize
+import com.carvolf.volfconsole.app.ghostm.components.GmButton
 import com.carvolf.volfconsole.app.ghostm.components.GmCard
 import com.carvolf.volfconsole.app.ghostm.components.GmDivider
 import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
 import com.carvolf.volfconsole.app.ghostm.components.GmListRow
+import com.carvolf.volfconsole.app.ghostm.components.GmMenuItem
+import com.carvolf.volfconsole.app.ghostm.components.GmOverflowMenu
 import com.carvolf.volfconsole.app.ghostm.components.GmPage
 import com.carvolf.volfconsole.app.ghostm.components.GmSearchField
 import com.carvolf.volfconsole.app.ghostm.components.GmStatCard
@@ -22,6 +31,8 @@ import com.carvolf.volfconsole.app.ghostm.components.GmStatGrid
 import com.carvolf.volfconsole.app.ghostm.components.GmStatusBadge
 import com.carvolf.volfconsole.app.ghostm.components.GmTopBar
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
+import com.carvolf.volfconsole.app.ui.ActionConfirm
+import com.carvolf.volfconsole.app.ui.ActionError
 import com.carvolf.volfconsole.app.ui.LoadedView
 import com.carvolf.volfconsole.app.ui.PagedListView
 import com.carvolf.volfconsole.app.ui.Statuses
@@ -34,20 +45,41 @@ import kotlinx.coroutines.flow.drop
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** One master list, read only: search, the area's counts, then the rows. */
+/**
+ * One master list: search, the area's counts, then the rows. In [MasterList.editable] lists, Add opens the form and a
+ * row opens it to edit; a Super Admin ([superAdmin]) also gets Delete, behind a confirm. The server checks both again.
+ */
 @OptIn(FlowPreview::class)
 @Composable
 fun MasterListScreen(
     list: MasterList,
     onBack: () -> Unit,
+    superAdmin: Boolean = false,
     viewModel: MasterListViewModel = koinViewModel(key = "master-${list.name}") { parametersOf(list) },
 ) {
     val state by viewModel.rows.state.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val busy by viewModel.actions.busy.collectAsStateWithLifecycle()
+    val stateOptions by viewModel.stateOptions.state.collectAsStateWithLifecycle()
+    val toasts = remember { SnackbarHostState() }
+    LaunchedEffect(viewModel) { viewModel.actions.toasts.collect { toasts.showSnackbar(it) } }
     LaunchedEffect(viewModel) {
         snapshotFlow { viewModel.query.text.toString().trim() }.distinctUntilChanged().drop(1).debounce(400).collect { viewModel.rows.reload() }
     }
-    GmPage(topBar = { GmTopBar(list.title, onBack = onBack, subtitle = list.group) }) { padding ->
+    // The form: null closed, Edit(null) adds. The row to delete, once asked. The server's refusal, shown in either.
+    var form by remember { mutableStateOf<Edit?>(null) }
+    var deleting by remember { mutableStateOf<MasterRow?>(null) }
+    var error by remember { mutableStateOf<ActionError?>(null) }
+    val open = { edit: Edit -> error = null; form = edit; if (list == MasterList.Cities) viewModel.stateOptions.load() }
+    val noun = if (list == MasterList.States) "State" else "City"
+    GmPage(
+        toasts = toasts,
+        topBar = {
+            GmTopBar(list.title, onBack = onBack, subtitle = list.group) {
+                if (list.editable) GmButton("Add $noun", onClick = { open(Edit(null)) }, size = ButtonSize.Small, leadingIcon = GmIcons.Plus)
+            }
+        },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             GmSearchField(
                 viewModel.query,
@@ -59,7 +91,11 @@ fun MasterListScreen(
                 list = viewModel.rows,
                 state = state,
                 key = { it.id },
-                empty = if (viewModel.query.text.isNotBlank()) "Nothing matches this search." else "This list is empty. Add entries in the console on the web.",
+                empty = when {
+                    viewModel.query.text.isNotBlank() -> "Nothing matches this search."
+                    list.editable -> "This list is empty. Add the first one."
+                    else -> "This list is empty. Add entries in the console on the web."
+                },
                 emptyIcon = list.icon,
                 header = {
                     stats?.let { s ->
@@ -68,18 +104,61 @@ fun MasterListScreen(
                         }
                     }
                 },
-            ) { MasterListRow(it); GmDivider() }
+            ) { row ->
+                // A row without values (an older server) can't fill the form, so it isn't offered.
+                val editable = list.editable && row.values != null
+                MasterListRow(
+                    row,
+                    onClick = if (editable) ({ open(Edit(row)) }) else null,
+                    trailing = if (list.editable && superAdmin) ({
+                        GmOverflowMenu("More for ${row.name}") { close ->
+                            GmMenuItem("Delete $noun", destructive = true, leadingIcon = GmIcons.Trash, onClick = { close(); error = null; deleting = row })
+                        }
+                    }) else null,
+                )
+                GmDivider()
+            }
         }
+    }
+    form?.let { edit ->
+        val close = { form = null }
+        val failed = { e: ActionError -> error = e }
+        if (list == MasterList.States) {
+            StateFormDialog(edit.row, busy, error, onSave = { viewModel.saveState(edit.row?.id, it, failed, close) }, onDismiss = close)
+        } else {
+            CityFormDialog(edit.row, stateOptions, busy, error, onSave = { viewModel.saveCity(edit.row?.id, it, failed, close) }, onDismiss = close)
+        }
+    }
+    deleting?.let { row ->
+        ActionConfirm(
+            title = "Delete ${row.name}?",
+            description = if (list == MasterList.States) {
+                "Its cities go with it. A state that garage branches, customers or invoices use can't be deleted."
+            } else {
+                "A city that garage branches or customers use can't be deleted."
+            },
+            confirmLabel = "Delete $noun",
+            busy = busy,
+            error = error,
+            onConfirm = { viewModel.delete(row, onError = { error = it }, onDone = { deleting = null }) },
+            onDismiss = { deleting = null },
+            destructive = true,
+        )
     }
 }
 
+/** The form's target: [row] to edit, or null to add. A class, so adding twice in a row opens a fresh form. */
+private class Edit(val row: MasterRow?)
+
 @Composable
-internal fun MasterListRow(row: MasterRow) {
+internal fun MasterListRow(row: MasterRow, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
     GmListRow(
         title = row.name,
         description = row.detail,
         meta = row.meta,
         titleTrailing = row.status?.let { s -> { GmStatusBadge(Statuses.masterStatus.label(s), Statuses.masterStatus.tone(s)) } },
+        trailing = trailing,
+        onClick = onClick,
     )
 }
 

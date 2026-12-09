@@ -138,8 +138,31 @@ data class MasterSearch(
     val withSummary: Boolean = false,
 )
 
+/** [values]: the row's raw fields for an edit form, in the areas the app can edit (states, cities). */
 @Serializable
-data class MasterRow(val id: String, val name: String, val detail: String? = null, val meta: String? = null, val status: String? = null)
+data class MasterRow(
+    val id: String,
+    val name: String,
+    val detail: String? = null,
+    val meta: String? = null,
+    val status: String? = null,
+    val values: Map<String, kotlinx.serialization.json.JsonPrimitive>? = null,
+)
+
+// Locations writes (POST/PUT/DELETE /master/locations/{states,cities}[/{id}]). The server's schema checks every field.
+
+@Serializable
+data class StateInput(val name: String, val code: String, val gstCode: String, val isUnionTerritory: Boolean)
+
+@Serializable
+data class CityInput(val stateId: String, val name: String)
+
+/** A state in the city form's picker (GET /master/locations/states). */
+@Serializable
+data class StateOption(val id: String, val name: String)
+
+@Serializable
+internal data class StateOptions(val items: List<StateOption> = emptyList())
 
 @Serializable
 data class MasterStat(val label: String, val value: Int)

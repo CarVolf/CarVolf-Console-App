@@ -12,11 +12,13 @@ import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
@@ -177,13 +179,35 @@ class ApiClient(
     suspend fun changeGarageFeatures(garageId: String, change: FeatureChange): String =
         write("$BASE/features/garages/${garageId.encodeURLPathPart()}", change)
 
+    /** Every state's id and name, for the city form. */
+    suspend fun stateOptions(): List<StateOption> = call(StateOptions.serializer(), authenticated = true) {
+        http.get("$BASE/master/locations/states") { withSession() }
+    }.items
+
+    /** Add a state ([id] null) or edit one. */
+    suspend fun saveState(id: String?, input: StateInput): String =
+        write(locationPath("states", id), input, if (id == null) HttpMethod.Post else HttpMethod.Put)
+
+    /** Add a city ([id] null) or edit one. */
+    suspend fun saveCity(id: String?, input: CityInput): String =
+        write(locationPath("cities", id), input, if (id == null) HttpMethod.Post else HttpMethod.Put)
+
+    /** Super Admin only, and never forced: the server refuses a state or city garages use. */
+    suspend fun deleteState(id: String): String = write<JsonElement>(locationPath("states", id), null, HttpMethod.Delete)
+
+    suspend fun deleteCity(id: String): String = write<JsonElement>(locationPath("cities", id), null, HttpMethod.Delete)
+
+    private fun locationPath(kind: String, id: String?) =
+        "$BASE/master/locations/$kind" + (id?.let { "/${it.encodeURLPathPart()}" } ?: "")
+
     /** Switch modules for every garage. Sends allGarages: true, which the server requires for this. */
     suspend fun changeEveryGaragesFeatures(change: FeatureChange): String =
         write("$BASE/features", AllGaragesFeatureChange(allGarages = true, change.moduleKeys, change.target, change.reason))
 
-    private suspend inline fun <reified B : Any> write(path: String, body: B?): String =
+    private suspend inline fun <reified B : Any> write(path: String, body: B?, method: HttpMethod = HttpMethod.Post): String =
         callEnvelope(JsonElement.serializer().nullable, authenticated = true) {
-            http.post(path) {
+            http.request(path) {
+                this.method = method
                 withSession()
                 if (body != null) {
                     contentType(ContentType.Application.Json)
