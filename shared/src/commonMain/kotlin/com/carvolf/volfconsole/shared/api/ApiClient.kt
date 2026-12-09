@@ -107,6 +107,59 @@ class ApiClient(
         http.get("$BASE/garages/${id.encodeURLPathPart()}") { withSession() }
     }
 
+    suspend fun searchApprovals(search: ApprovalSearch): ApprovalPage = call(ApprovalPage.serializer(), authenticated = true) {
+        http.post("$BASE/approvals/search") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(search)
+        }
+    }
+
+    suspend fun plans(): PlansOverview = call(PlansOverview.serializer(), authenticated = true) {
+        http.get("$BASE/plans") { withSession() }
+    }
+
+    suspend fun searchSubscriptions(search: SubscriptionSearch): SubscriptionPage = call(SubscriptionPage.serializer(), authenticated = true) {
+        http.post("$BASE/plans/subscriptions/search") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(search)
+        }
+    }
+
+    suspend fun features(): FeaturesOverview = call(FeaturesOverview.serializer(), authenticated = true) {
+        http.get("$BASE/features") { withSession() }
+    }
+
+    suspend fun garageFeatures(garageId: String): GarageFeatures = call(GarageFeatures.serializer(), authenticated = true) {
+        http.get("$BASE/features/garages/${garageId.encodeURLPathPart()}") { withSession() }
+    }
+
+    suspend fun searchAdmins(search: AdminSearch): AdminPage = call(AdminPage.serializer(), authenticated = true) {
+        http.post("$BASE/admins/search") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(search)
+        }
+    }
+
+    suspend fun branding(): Branding = call(Branding.serializer(), authenticated = true) {
+        http.get("$BASE/branding") { withSession() }
+    }
+
+    /** [area] is locations, vehicles or parts; [MasterSearch.kind] picks the list within it. */
+    suspend fun searchMaster(area: String, search: MasterSearch): MasterPage = call(MasterPage.serializer(), authenticated = true) {
+        http.post("$BASE/master/${area.encodeURLPathPart()}/search") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(search)
+        }
+    }
+
+    suspend fun servicesMaster(): ServicesMaster = call(ServicesMaster.serializer(), authenticated = true) {
+        http.get("$BASE/master/services") { withSession() }
+    }
+
     private fun HttpRequestBuilder.withSession() {
         session.token()?.let { bearerAuth(it) }
     }

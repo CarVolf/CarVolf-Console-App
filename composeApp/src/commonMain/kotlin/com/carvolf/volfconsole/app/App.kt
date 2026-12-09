@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -38,6 +39,16 @@ import com.carvolf.volfconsole.app.ghostm.components.GmSpinner
 import com.carvolf.volfconsole.app.ghostm.components.GmTopBar
 import com.carvolf.volfconsole.app.ghostm.showcase.GhostMScreen
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
+import com.carvolf.volfconsole.app.approvals.ApprovalsScreen
+import com.carvolf.volfconsole.app.branding.BrandingScreen
+import com.carvolf.volfconsole.app.features.FeaturesScreen
+import com.carvolf.volfconsole.app.features.GarageFeaturesScreen
+import com.carvolf.volfconsole.app.master.MasterList
+import com.carvolf.volfconsole.app.master.MasterListScreen
+import com.carvolf.volfconsole.app.master.MasterScreen
+import com.carvolf.volfconsole.app.master.ServicesMasterScreen
+import com.carvolf.volfconsole.app.plans.PlansScreen
+import com.carvolf.volfconsole.app.users.UsersScreen
 import com.carvolf.volfconsole.app.sections.ConsoleSection
 import com.carvolf.volfconsole.app.sections.SectionScreen
 import com.carvolf.volfconsole.app.signin.BiometricLock
@@ -49,13 +60,42 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 
-/** A bottom-navigation area ([ConsoleSection.tab]), by enum name. */
-@Serializable data class TabRoute(val section: String)
+/*
+ * One route type per bottom tab ([ConsoleSection.tab]). They must be distinct types: switching tabs pops to the
+ * start tab with saveState/restoreState and launchSingleTop, and Navigation tells destinations apart by type, so
+ * tabs that shared one type with an argument all resolved to the start tab and the bar never moved.
+ */
+@Serializable data object GaragesTab
+@Serializable data object ApprovalsTab
+@Serializable data object PlansTab
+@Serializable data object MasterTab
+
+private fun tabRoute(section: ConsoleSection): Any = when (section) {
+    ConsoleSection.Garages -> GaragesTab
+    ConsoleSection.Approvals -> ApprovalsTab
+    ConsoleSection.Plans -> PlansTab
+    ConsoleSection.Master -> MasterTab
+    else -> error("${section.name} isn't a tab")
+}
+
+private fun NavDestination.tabSection(): ConsoleSection? = when {
+    hasRoute(GaragesTab::class) -> ConsoleSection.Garages
+    hasRoute(ApprovalsTab::class) -> ConsoleSection.Approvals
+    hasRoute(PlansTab::class) -> ConsoleSection.Plans
+    hasRoute(MasterTab::class) -> ConsoleSection.Master
+    else -> null
+}
 /** An area opened from Account, with a back arrow. */
 @Serializable data class SectionRoute(val section: String)
 @Serializable data object AccountRoute
 /** One garage, opened from the Garages tab. */
 @Serializable data class GarageRoute(val id: String)
+
+/** One master list ([MasterList] name). */
+@Serializable data class MasterRoute(val list: String)
+
+/** One garage's features. */
+@Serializable data class GarageFeaturesRoute(val id: String)
 @Serializable data object DesignSystemRoute
 
 private val ACCOUNT_ITEM = GmNavItem("Account", GmIcons.User)
@@ -133,12 +173,11 @@ private fun Main(areas: List<String>? = null, startSection: String? = null, onEx
     val demo = areas == null
     val tabs = ConsoleSection.tabs.filter { it.openTo(areas) }
     val more = ConsoleSection.more.filter { it.openTo(areas) }
-    val routes: List<Any> = tabs.map { TabRoute(it.name) } + AccountRoute
+    val routes: List<Any> = tabs.map(::tabRoute) + AccountRoute
     val items = tabs.map { GmNavItem(it.title, it.icon) } + ACCOUNT_ITEM
     val current = when {
         destination?.hasRoute(AccountRoute::class) == true -> routes.lastIndex
-        destination?.hasRoute(TabRoute::class) == true ->
-            tabs.indexOfFirst { it.name == entry?.toRoute<TabRoute>()?.section }
+        destination?.tabSection() != null -> tabs.indexOf(destination.tabSection())
         else -> -1
     }
 
@@ -155,24 +194,48 @@ private fun Main(areas: List<String>? = null, startSection: String? = null, onEx
             })
         },
     ) {
-        val start = ConsoleSection.byName(startSection ?: "")?.takeIf { it.tab && it in tabs }?.let { TabRoute(it.name) } ?: routes.first()
+        val start = ConsoleSection.byName(startSection ?: "")?.takeIf { it.tab && it in tabs }?.let(::tabRoute) ?: routes.first()
         if (startSection != null && ConsoleSection.byName(startSection)?.let { !it.tab && it in more } == true) {
             LaunchedEffect(Unit) { nav.navigate(SectionRoute(startSection)) }
         }
         Box(Modifier.fillMaxSize()) {
             NavHost(nav, startDestination = start) {
-                composable<TabRoute> { e ->
-                    when (val section = ConsoleSection.byName(e.toRoute<TabRoute>().section)) {
-                        null -> Unit
-                        ConsoleSection.Garages -> if (demo) SectionScreen(section) else GaragesScreen(onOpen = { nav.navigate(GarageRoute(it)) })
-                        else -> SectionScreen(section)
-                    }
+                // In the demo (no session) every tab shows its "Not Connected" placeholder.
+                composable<GaragesTab> {
+                    if (demo) SectionScreen(ConsoleSection.Garages) else GaragesScreen(onOpen = { nav.navigate(GarageRoute(it)) })
+                }
+                composable<ApprovalsTab> { if (demo) SectionScreen(ConsoleSection.Approvals) else ApprovalsScreen() }
+                composable<PlansTab> { if (demo) SectionScreen(ConsoleSection.Plans) else PlansScreen() }
+                composable<MasterTab> {
+                    if (demo) SectionScreen(ConsoleSection.Master) else MasterScreen(areas, onOpen = { nav.navigate(MasterRoute(it.name)) })
                 }
                 composable<SectionRoute> { e ->
-                    ConsoleSection.byName(e.toRoute<SectionRoute>().section)?.let { SectionScreen(it, onBack = { nav.popBackStack() }) }
+                    val back = { nav.popBackStack(); Unit }
+                    when (val section = ConsoleSection.byName(e.toRoute<SectionRoute>().section)) {
+                        null -> Unit
+                        ConsoleSection.Features -> if (demo) SectionScreen(section, onBack = back) else FeaturesScreen(onBack = back)
+                        ConsoleSection.Users -> if (demo) SectionScreen(section, onBack = back) else UsersScreen(onBack = back)
+                        ConsoleSection.Branding -> if (demo) SectionScreen(section, onBack = back) else BrandingScreen(onBack = back)
+                        else -> SectionScreen(section, onBack = back)
+                    }
                 }
                 if (!demo) composable<GarageRoute> { e ->
-                    GarageDetailScreen(e.toRoute<GarageRoute>().id, onBack = { nav.popBackStack() })
+                    val id = e.toRoute<GarageRoute>().id
+                    GarageDetailScreen(
+                        id,
+                        onBack = { nav.popBackStack() },
+                        onOpenFeatures = if (ConsoleSection.Features.openTo(areas)) ({ nav.navigate(GarageFeaturesRoute(id)) }) else null,
+                    )
+                }
+                if (!demo) composable<MasterRoute> { e ->
+                    when (val list = MasterList.byName(e.toRoute<MasterRoute>().list)) {
+                        null -> Unit
+                        MasterList.Services -> ServicesMasterScreen(onBack = { nav.popBackStack() })
+                        else -> MasterListScreen(list, onBack = { nav.popBackStack() })
+                    }
+                }
+                if (!demo) composable<GarageFeaturesRoute> { e ->
+                    GarageFeaturesScreen(e.toRoute<GarageFeaturesRoute>().id, onBack = { nav.popBackStack() })
                 }
                 composable<AccountRoute> {
                     AccountScreen(

@@ -1,0 +1,100 @@
+package com.carvolf.volfconsole.app.approvals
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.carvolf.volfconsole.app.ghostm.GmIcons
+import com.carvolf.volfconsole.app.ghostm.components.GmAlert
+import com.carvolf.volfconsole.app.ghostm.components.GmCard
+import com.carvolf.volfconsole.app.ghostm.components.GmDivider
+import com.carvolf.volfconsole.app.ghostm.components.GmFilterChip
+import com.carvolf.volfconsole.app.ghostm.components.GmKeyValue
+import com.carvolf.volfconsole.app.ghostm.components.GmStatusBadge
+import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
+import com.carvolf.volfconsole.app.ghostm.tokens.Tone
+import com.carvolf.volfconsole.app.ui.PagedListView
+import com.carvolf.volfconsole.app.ui.Statuses
+import com.carvolf.volfconsole.app.ui.formatDate
+import com.carvolf.volfconsole.shared.api.ApprovalItem
+import org.koin.compose.viewmodel.koinViewModel
+
+private val STATUSES = listOf("pending", "approved", "rejected")
+
+private val EMPTY = mapOf(
+    "pending" to "No changes waiting. Garage name, GSTIN, registered address and plan upgrade requests appear here when a garage files them.",
+    "approved" to "No approved changes yet.",
+    "rejected" to "No rejected changes.",
+)
+
+/** The Approvals tab: what garages asked CarVolf to change. Read only; approve and reject on the web. */
+@Composable
+fun ApprovalsScreen(viewModel: ApprovalsViewModel = koinViewModel()) {
+    val status by viewModel.status.collectAsStateWithLifecycle()
+    val counts by viewModel.counts.collectAsStateWithLifecycle()
+    val state by viewModel.list.state.collectAsStateWithLifecycle()
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = GmSpacing.page).padding(top = GmSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm),
+        ) {
+            STATUSES.forEach { key ->
+                val count = counts?.let { c -> when (key) { "pending" -> c.pending; "approved" -> c.approved; else -> c.rejected } }
+                GmFilterChip(Statuses.approvalStatus.label(key), selected = status == key, onClick = { viewModel.setStatus(key) }, count = count)
+            }
+        }
+        PagedListView(
+            list = viewModel.list,
+            state = state,
+            key = { it.id },
+            empty = EMPTY.getValue(status),
+            emptyIcon = GmIcons.ClipboardCheck,
+            header = {
+                if (status == "pending") item(key = "note") {
+                    GmAlert("Approve or reject these in the CarVolf Console on the web.", Modifier.padding(top = GmSpacing.md))
+                }
+            },
+        ) { ApprovalCard(it) }
+    }
+}
+
+@Composable
+private fun ApprovalCard(item: ApprovalItem) {
+    val where = listOfNotNull(item.garage.code, item.branchName).joinToString(" · ")
+    GmCard(
+        Modifier.fillMaxWidth().padding(top = GmSpacing.md),
+        title = item.garage.name,
+        description = "$where\n${item.type}",
+        headerAction = { GmStatusBadge(Statuses.approvalStatus.label(item.status), Statuses.approvalStatus.tone(item.status)) },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
+            if (item.status == "pending") {
+                GmKeyValue("Current ${item.label}", item.current.text, mono = item.current.mono)
+                if (item.stale) GmKeyValue("When Filed", item.filed.text, mono = item.filed.mono)
+            } else {
+                GmKeyValue("Previous ${item.label}", item.filed.text, mono = item.filed.mono)
+            }
+            GmKeyValue("Requested", item.requested.text, mono = item.requested.mono)
+            GmDivider()
+            GmKeyValue("Requested By", listOfNotNull(item.requestedBy, formatDate(item.createdAt)).joinToString(", "))
+            if (item.reviewedAt != null) {
+                GmKeyValue(if (item.status == "approved") "Approved By" else "Rejected By", listOfNotNull(item.reviewedBy, formatDate(item.reviewedAt)).joinToString(", "))
+            }
+            item.reviewNote?.let { GmKeyValue("Note", it) }
+            item.fileName?.let { GmKeyValue("File", it) }
+            if (item.targetMissing) GmAlert("The garage or branch this request is for no longer exists.", tone = Tone.Warning)
+            if (item.stale) GmAlert("The value changed after this request was filed.", tone = Tone.Warning)
+            item.invalid?.let { GmAlert(it, tone = Tone.Error, title = "Can't be approved as filed") }
+            item.warnings.forEach { GmAlert(it, tone = Tone.Warning) }
+        }
+    }
+}
