@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -19,6 +21,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -200,22 +204,22 @@ fun GmStatCard(
 ) {
     val colors = GmTheme.colors
     GmCard(modifier, compact = true, onClick = onClick) {
-        BoxWithConstraints {
-            val figure = if (maxWidth < 140.dp) 18.sp else 24.sp
-            Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
-                if (icon != null) GmIconTile(icon, size = GmControlSize.sm, modifier = Modifier.padding(bottom = GmSpacing.xs))
-                Text(label, style = GmType.body, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(value, style = GmType.h1.copy(fontSize = figure, fontFeatureSettings = "tnum"), color = colors.textPrimary, maxLines = 1)
-                val hintColor = when {
-                    hintIsError -> colors.errorText
-                    hintTone != null -> colors.tone(hintTone).text
-                    else -> colors.textMuted
-                }
-                if (hint != null) Text(hint, style = GmType.bodySmall, color = hintColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
+            if (icon != null) GmIconTile(icon, size = GmControlSize.sm, modifier = Modifier.padding(bottom = GmSpacing.xs))
+            Text(label, style = GmType.body, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(value, style = GmType.h1.copy(fontSize = LocalStatFigure.current, fontFeatureSettings = "tnum"), color = colors.textPrimary, maxLines = 1)
+            val hintColor = when {
+                hintIsError -> colors.errorText
+                hintTone != null -> colors.tone(hintTone).text
+                else -> colors.textMuted
             }
+            if (hint != null) Text(hint, style = GmType.bodySmall, color = hintColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
+
+/** The figure size for every stat card in a grid. [GmStatGrid] sets it once, so all its cards match. */
+private val LocalStatFigure = staticCompositionLocalOf { 24.sp }
 
 /**
  * Stat cards two per row on phones, four per row from the compact breakpoint (600dp). [columns] fixes the count
@@ -225,11 +229,17 @@ fun GmStatCard(
 fun GmStatGrid(modifier: Modifier = Modifier, columns: Int? = null, content: List<@Composable (Modifier) -> Unit>) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val perRow = columns ?: if (maxWidth >= GmLayout.compact) 4 else 2
-        Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
-            content.chunked(perRow).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
-                    row.forEach { it(Modifier.weight(1f)) }
-                    repeat(perRow - row.size) { Box(Modifier.weight(1f)) }
+        // One figure size for the whole grid, from the card's inner width, so every card matches.
+        val inner = (maxWidth - GmSpacing.sm * (perRow - 1)) / perRow - GmSpacing.cardCompact * 2
+        val figure = if (inner < 140.dp) 18.sp else 24.sp
+        CompositionLocalProvider(LocalStatFigure provides figure) {
+            Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
+                content.chunked(perRow).forEach { row ->
+                    // Cards in a row share the tallest card's height, with or without a hint line.
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
+                        row.forEach { it(Modifier.weight(1f).fillMaxHeight()) }
+                        repeat(perRow - row.size) { Box(Modifier.weight(1f)) }
+                    }
                 }
             }
         }

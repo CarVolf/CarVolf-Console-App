@@ -133,7 +133,7 @@ Z-order needs no tokens in Compose: dialogs, sheets, menus and toasts are window
 | `GmCard` | `.cn-card` | `title`, `description`, `headerAction`, `footer`, `compact`, `onClick`, `contentPadding` |
 | `GmListRow` | `.cn-item` | `title`, `description`, `meta` (`metaIsError`), `leading`, `trailing`, `titleTrailing`, `showChevron`, `onClick` |
 | `GmKeyValue` | — | `label`, `value`, `mono`, `numeric`, `trailing` |
-| `GmStatCard`, `GmStatGrid` | StatCard | figure shrinks 24→18sp in narrow cards; 2 per row on phones, 4 from 600dp, or a fixed `columns` (3 counts in one row); `hintTone` for a trend, optional `icon`, `onClick` |
+| `GmStatCard`, `GmStatGrid` | StatCard | one figure size per grid (24sp, or 18sp when the cards are narrow) and equal card heights in a row, so every card matches; 2 per row on phones, 4 from 600dp, or a fixed `columns` (3 counts in one row); `hintTone` for a trend, optional `icon`, `onClick` |
 | `GmBarChart`, `GmLineChart`, `GmDonutChart`, `GmProgressRing`, `GmMeter`, `GmLegend` | charts | series colours `chart1`…`chart5` in order (`GmColors.series(i)`), earlier periods `chartMuted`; bars grow in with `GmMotion.chart`; `contentDescription` (required) says what the chart shows |
 | `GmIconTile` | — | icon on a 6dp tinted square; `tone` only when it means something, else muted |
 | `GmTimeline`, `GmTimelineEntry` | — | events joined by a hairline; square markers coloured by `tone`, the title carries the meaning |
