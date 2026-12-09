@@ -59,7 +59,7 @@ private val garageArchive = localStatusGroup("archived" to ("Archived" tone Tone
 /** Status filters in the web's order; "archived" lists archived garages instead of live ones. */
 private val FILTERS: List<String?> = listOf(null, "active", "trial", "pending", "inactive", "suspended", "archived")
 
-/** The Garages tab: every garage on CarVolf, read only. [onOpen] opens one garage by id. */
+/** The Garages tab: every garage on CarVolf. [onOpen] opens one garage, where its status can be changed. */
 @OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
 @Composable
 fun GaragesScreen(onOpen: (String) -> Unit, viewModel: GaragesViewModel = koinViewModel()) {

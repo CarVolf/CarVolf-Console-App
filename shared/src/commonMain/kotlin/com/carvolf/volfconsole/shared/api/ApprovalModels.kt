@@ -52,3 +52,15 @@ data class ApprovalPage(
     val total: Int = 0,
     val counts: ApprovalCounts = ApprovalCounts(),
 )
+
+/** POST approvals/{id}/approve. [acknowledgeStale] replaces a current value that changed after the request was filed. */
+@Serializable
+data class ApproveChange(val note: String? = null, val acknowledgeStale: Boolean = false)
+
+/** POST approvals/{id}/reject. The note is required: the garage sees it. */
+@Serializable
+data class RejectChange(val note: String)
+
+/** POST garages/{id}/status: "active", "inactive" or "suspended"; a reason is required for the last two. */
+@Serializable
+data class GarageStatusChange(val status: String, val reason: String? = null)

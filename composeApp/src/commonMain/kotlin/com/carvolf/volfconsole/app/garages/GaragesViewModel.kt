@@ -10,6 +10,9 @@ import com.carvolf.volfconsole.shared.api.GarageRow
 import com.carvolf.volfconsole.shared.api.GarageSearch
 import com.carvolf.volfconsole.shared.api.GarageStats
 import kotlinx.coroutines.Job
+import com.carvolf.volfconsole.app.ui.ActionError
+import com.carvolf.volfconsole.app.ui.ActionRunner
+import com.carvolf.volfconsole.shared.api.GarageStatusChange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -114,10 +117,22 @@ sealed interface GarageDetailState {
     data class Failed(val message: String) : GarageDetailState
 }
 
-/** One garage, read only: details, plan, owner, branches and recent history. */
+/**
+ * One garage: details, plan, owner, branches and recent history, and its status changes (approve, activate,
+ * deactivate, suspend) through the web's own actions. After a change the garage reloads, so the history shows it.
+ */
 class GarageDetailViewModel(private val api: ApiClient, private val id: String) : ViewModel() {
     private val _state = MutableStateFlow<GarageDetailState>(GarageDetailState.Loading)
     val state: StateFlow<GarageDetailState> = _state
+
+    val actions = ActionRunner(viewModelScope)
+
+    fun approve(onError: (ActionError) -> Unit, onDone: () -> Unit) =
+        actions.run({ api.approveGarage(id) }, onError) { onDone(); load() }
+
+    /** [status]: "active", "inactive" or "suspended"; [reason] is required for the last two. */
+    fun setStatus(status: String, reason: String, onError: (ActionError) -> Unit, onDone: () -> Unit) =
+        actions.run({ api.setGarageStatus(id, GarageStatusChange(status, reason.ifEmpty { null })) }, onError) { onDone(); load() }
 
     init {
         load()
