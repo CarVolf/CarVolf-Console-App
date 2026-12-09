@@ -38,6 +38,16 @@ import com.carvolf.volfconsole.app.ghostm.components.GmSpinner
 import com.carvolf.volfconsole.app.ghostm.components.GmTopBar
 import com.carvolf.volfconsole.app.ghostm.showcase.GhostMScreen
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
+import com.carvolf.volfconsole.app.approvals.ApprovalsScreen
+import com.carvolf.volfconsole.app.branding.BrandingScreen
+import com.carvolf.volfconsole.app.features.FeaturesScreen
+import com.carvolf.volfconsole.app.features.GarageFeaturesScreen
+import com.carvolf.volfconsole.app.master.MasterList
+import com.carvolf.volfconsole.app.master.MasterListScreen
+import com.carvolf.volfconsole.app.master.MasterScreen
+import com.carvolf.volfconsole.app.master.ServicesMasterScreen
+import com.carvolf.volfconsole.app.plans.PlansScreen
+import com.carvolf.volfconsole.app.users.UsersScreen
 import com.carvolf.volfconsole.app.sections.ConsoleSection
 import com.carvolf.volfconsole.app.sections.SectionScreen
 import com.carvolf.volfconsole.app.signin.BiometricLock
@@ -56,6 +66,12 @@ import org.koin.compose.koinInject
 @Serializable data object AccountRoute
 /** One garage, opened from the Garages tab. */
 @Serializable data class GarageRoute(val id: String)
+
+/** One master list ([MasterList] name). */
+@Serializable data class MasterRoute(val list: String)
+
+/** One garage's features. */
+@Serializable data class GarageFeaturesRoute(val id: String)
 @Serializable data object DesignSystemRoute
 
 private val ACCOUNT_ITEM = GmNavItem("Account", GmIcons.User)
@@ -165,14 +181,39 @@ private fun Main(areas: List<String>? = null, startSection: String? = null, onEx
                     when (val section = ConsoleSection.byName(e.toRoute<TabRoute>().section)) {
                         null -> Unit
                         ConsoleSection.Garages -> if (demo) SectionScreen(section) else GaragesScreen(onOpen = { nav.navigate(GarageRoute(it)) })
+                        ConsoleSection.Approvals -> if (demo) SectionScreen(section) else ApprovalsScreen()
+                        ConsoleSection.Plans -> if (demo) SectionScreen(section) else PlansScreen()
+                        ConsoleSection.Master -> if (demo) SectionScreen(section) else MasterScreen(areas, onOpen = { nav.navigate(MasterRoute(it.name)) })
                         else -> SectionScreen(section)
                     }
                 }
                 composable<SectionRoute> { e ->
-                    ConsoleSection.byName(e.toRoute<SectionRoute>().section)?.let { SectionScreen(it, onBack = { nav.popBackStack() }) }
+                    val back = { nav.popBackStack(); Unit }
+                    when (val section = ConsoleSection.byName(e.toRoute<SectionRoute>().section)) {
+                        null -> Unit
+                        ConsoleSection.Features -> if (demo) SectionScreen(section, onBack = back) else FeaturesScreen(onBack = back)
+                        ConsoleSection.Users -> if (demo) SectionScreen(section, onBack = back) else UsersScreen(onBack = back)
+                        ConsoleSection.Branding -> if (demo) SectionScreen(section, onBack = back) else BrandingScreen(onBack = back)
+                        else -> SectionScreen(section, onBack = back)
+                    }
                 }
                 if (!demo) composable<GarageRoute> { e ->
-                    GarageDetailScreen(e.toRoute<GarageRoute>().id, onBack = { nav.popBackStack() })
+                    val id = e.toRoute<GarageRoute>().id
+                    GarageDetailScreen(
+                        id,
+                        onBack = { nav.popBackStack() },
+                        onOpenFeatures = if (ConsoleSection.Features.openTo(areas)) ({ nav.navigate(GarageFeaturesRoute(id)) }) else null,
+                    )
+                }
+                if (!demo) composable<MasterRoute> { e ->
+                    when (val list = MasterList.byName(e.toRoute<MasterRoute>().list)) {
+                        null -> Unit
+                        MasterList.Services -> ServicesMasterScreen(onBack = { nav.popBackStack() })
+                        else -> MasterListScreen(list, onBack = { nav.popBackStack() })
+                    }
+                }
+                if (!demo) composable<GarageFeaturesRoute> { e ->
+                    GarageFeaturesScreen(e.toRoute<GarageFeaturesRoute>().id, onBack = { nav.popBackStack() })
                 }
                 composable<AccountRoute> {
                     AccountScreen(

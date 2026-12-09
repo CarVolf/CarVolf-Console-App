@@ -1,0 +1,151 @@
+package com.carvolf.volfconsole.shared.api
+
+import kotlinx.serialization.Serializable
+
+// Plans (GET /plans, POST /plans/subscriptions/search). Money is in paise; a null price is "contact sales" and a
+// null limit is unlimited.
+
+@Serializable
+data class PlanItem(
+    val id: String,
+    val code: String,
+    val name: String,
+    val description: String? = null,
+    val priceMonthly: Long? = null,
+    val priceYearly: Long? = null,
+    val maxBranches: Int? = null,
+    val maxStaff: Int? = null,
+    val maxVehiclesPerMonth: Int? = null,
+    val trialDays: Int = 0,
+    val isPopular: Boolean = false,
+    val isPublic: Boolean = true,
+    val isActive: Boolean = true,
+    val liveGarages: Int = 0,
+)
+
+@Serializable
+data class AddonItem(val id: String, val code: String, val name: String, val unit: String, val price: Long, val isActive: Boolean = true, val garages: Int = 0)
+
+@Serializable
+data class SubscriptionTotals(val live: Int = 0, val trialing: Int = 0, val pastDue: Int = 0, val mrr: Long = 0, val unpriced: Int = 0)
+
+@Serializable
+data class PlansOverview(val plans: List<PlanItem> = emptyList(), val addons: List<AddonItem> = emptyList(), val totals: SubscriptionTotals = SubscriptionTotals())
+
+/** [status]: live, trialing, active, past_due, cancelled, expired or all. [query] matches garage name or code. */
+@Serializable
+data class SubscriptionSearch(
+    @kotlinx.serialization.SerialName("q") val query: String? = null,
+    val status: String = "all",
+    val page: Int = 1,
+    val limit: Int = 25,
+)
+
+@Serializable
+data class SubscriptionRow(
+    val id: String,
+    val garage: ApprovalGarage,
+    val planName: String,
+    val cycle: String,
+    val status: String,
+    val mrr: Long? = null,
+    val periodEnd: String,
+    val trialEndsAt: String? = null,
+    val seatsUsed: Int = 0,
+    val maxStaff: Int? = null,
+    /** Live, but the trial or period end has passed and no renewal is recorded. */
+    val lapsed: Boolean = false,
+)
+
+@Serializable
+data class SubscriptionPage(val items: List<SubscriptionRow> = emptyList(), val page: Int = 1, val limit: Int = 25, val total: Int = 0)
+
+// Features (GET /features, GET /features/garages/{id}).
+
+@Serializable
+data class FeatureModule(val key: String, val label: String, val on: Int = 0, val overridden: Int = 0)
+
+@Serializable
+data class FeaturesOverview(val garages: Int = 0, val modules: List<FeatureModule> = emptyList())
+
+@Serializable
+data class FeatureOverride(val enabled: Boolean, val reason: String? = null, val updatedAt: String)
+
+@Serializable
+data class GarageFeatureModule(
+    val key: String,
+    val label: String,
+    val alwaysOn: Boolean = false,
+    val planDefault: Boolean = false,
+    val override: FeatureOverride? = null,
+    val effective: Boolean = false,
+)
+
+@Serializable
+data class FeatureGarage(val id: String, val name: String, val code: String, val status: String)
+
+@Serializable
+data class FeaturePlan(val id: String, val name: String)
+
+@Serializable
+data class GarageFeatures(val garage: FeatureGarage, val plan: FeaturePlan? = null, val modules: List<GarageFeatureModule> = emptyList())
+
+// Console users (POST /admins/search). No contact or sign-in details: the server leaves them out.
+
+@Serializable
+data class AdminSearch(
+    @kotlinx.serialization.SerialName("q") val query: String? = null,
+    val page: Int = 1,
+    val limit: Int = 25,
+    val withSummary: Boolean = false,
+)
+
+@Serializable
+data class AdminRow(
+    val id: String,
+    val name: String,
+    /** super_admin or admin. */
+    val role: String,
+    val areas: List<String> = emptyList(),
+    val department: String? = null,
+    val status: String,
+    val invitedByName: String? = null,
+    val createdAt: String,
+)
+
+@Serializable
+data class AdminStats(val total: Int = 0, val superAdmins: Int = 0, val admins: Int = 0, val invited: Int = 0)
+
+@Serializable
+data class AdminPage(val items: List<AdminRow> = emptyList(), val page: Int = 1, val limit: Int = 25, val total: Int = 0, val stats: AdminStats? = null)
+
+// Branding (GET /branding).
+
+@Serializable
+data class BrandingSettings(val showOnDocuments: Boolean = true, val showOnPublicPages: Boolean = true, val variant: String = "", val text: String = "")
+
+@Serializable
+data class Branding(val settings: BrandingSettings = BrandingSettings(), val updatedAt: String? = null, val assets: Map<String, String> = emptyMap())
+
+// Master data (POST /master/{locations|vehicles|parts}/search, GET /master/services). Rows arrive ready to show.
+
+@Serializable
+data class MasterSearch(
+    val kind: String,
+    @kotlinx.serialization.SerialName("q") val query: String? = null,
+    val page: Int = 1,
+    val limit: Int = 25,
+    val withSummary: Boolean = false,
+)
+
+@Serializable
+data class MasterRow(val id: String, val name: String, val detail: String? = null, val meta: String? = null, val status: String? = null)
+
+@Serializable
+data class MasterStat(val label: String, val value: Int)
+
+@Serializable
+data class MasterPage(val items: List<MasterRow> = emptyList(), val page: Int = 1, val limit: Int = 25, val total: Int = 0, val stats: List<MasterStat>? = null)
+
+@Serializable
+data class ServicesMaster(val categories: List<MasterRow> = emptyList(), val facilities: List<MasterRow> = emptyList())
