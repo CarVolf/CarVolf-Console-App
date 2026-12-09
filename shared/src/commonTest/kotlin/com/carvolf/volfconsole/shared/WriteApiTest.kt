@@ -4,6 +4,7 @@ import com.carvolf.volfconsole.shared.api.ApiClient
 import com.carvolf.volfconsole.shared.api.ApiConfig
 import com.carvolf.volfconsole.shared.api.ApiException
 import com.carvolf.volfconsole.shared.api.ApproveChange
+import com.carvolf.volfconsole.shared.api.FeatureChange
 import com.carvolf.volfconsole.shared.api.GarageStatusChange
 import com.carvolf.volfconsole.shared.api.RejectChange
 import com.carvolf.volfconsole.shared.auth.InMemorySessionStore
@@ -75,5 +76,26 @@ class WriteApiTest {
         val e = assertFailsWith<ApiException> { client(engine).approveChange("r1", ApproveChange()) }
         assertEquals("rejected", e.code)
         assertEquals("This request was already decided.", e.message)
+    }
+
+    @Test
+    fun oneGaragesFeaturesGoToItsOwnPath() = runTest {
+        val engine = MockEngine { request ->
+            assertEquals(HttpMethod.Post, request.method)
+            assertEquals("/api/console/v1/features/garages/g1", request.url.encodedPath)
+            assertEquals("""{"moduleKeys":["inventory"],"target":"off","reason":"Owner asked"}""", request.body.toByteArray().decodeToString())
+            respond("""{"data":{"garages":1,"changes":1},"message":"Inventory turned off."}""", HttpStatusCode.OK, jsonHeaders)
+        }
+        assertEquals("Inventory turned off.", client(engine).changeGarageFeatures("g1", FeatureChange(listOf("inventory"), "off", "Owner asked")))
+    }
+
+    @Test
+    fun everyGarageAlwaysSendsAllGaragesTrue() = runTest {
+        val engine = MockEngine { request ->
+            assertEquals("/api/console/v1/features", request.url.encodedPath)
+            assertEquals("""{"allGarages":true,"moduleKeys":["inventory"],"target":"plan"}""", request.body.toByteArray().decodeToString())
+            respond("""{"data":{"garages":3,"changes":3},"message":"Inventory follows the plan again for 3 garages."}""", HttpStatusCode.OK, jsonHeaders)
+        }
+        assertEquals("Inventory follows the plan again for 3 garages.", client(engine).changeEveryGaragesFeatures(FeatureChange(listOf("inventory"), "plan")))
     }
 }

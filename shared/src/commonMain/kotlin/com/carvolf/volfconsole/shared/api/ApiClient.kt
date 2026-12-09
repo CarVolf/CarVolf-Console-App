@@ -173,6 +173,14 @@ class ApiClient(
 
     suspend fun setGarageStatus(id: String, change: GarageStatusChange): String = write("$BASE/garages/${id.encodeURLPathPart()}/status", change)
 
+    /** Switch modules on or off for one garage, or back to its plan. */
+    suspend fun changeGarageFeatures(garageId: String, change: FeatureChange): String =
+        write("$BASE/features/garages/${garageId.encodeURLPathPart()}", change)
+
+    /** Switch modules for every garage. Sends allGarages: true, which the server requires for this. */
+    suspend fun changeEveryGaragesFeatures(change: FeatureChange): String =
+        write("$BASE/features", AllGaragesFeatureChange(allGarages = true, change.moduleKeys, change.target, change.reason))
+
     private suspend inline fun <reified B : Any> write(path: String, body: B?): String =
         callEnvelope(JsonElement.serializer().nullable, authenticated = true) {
             http.post(path) {

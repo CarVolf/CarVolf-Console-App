@@ -64,3 +64,14 @@ data class RejectChange(val note: String)
 /** POST garages/{id}/status: "active", "inactive" or "suspended"; a reason is required for the last two. */
 @Serializable
 data class GarageStatusChange(val status: String, val reason: String? = null)
+
+/**
+ * POST features/garages/{id}, or features for every garage: [target] is "on", "off" or "plan". On and off need a
+ * reason (3 to 300 characters), saved in each garage's activity log.
+ */
+@Serializable
+data class FeatureChange(val moduleKeys: List<String>, val target: String, val reason: String? = null)
+
+/** The every-garage body: the server refuses it unless allGarages is sent as true. */
+@Serializable
+internal data class AllGaragesFeatureChange(val allGarages: Boolean, val moduleKeys: List<String>, val target: String, val reason: String? = null)
