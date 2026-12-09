@@ -37,7 +37,6 @@ import com.carvolf.volfconsole.app.ghostm.components.GmNavItem
 import com.carvolf.volfconsole.app.ghostm.components.GmPage
 import com.carvolf.volfconsole.app.ghostm.components.GmSpinner
 import com.carvolf.volfconsole.app.ghostm.components.GmTopBar
-import com.carvolf.volfconsole.app.ghostm.showcase.GhostMScreen
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
 import com.carvolf.volfconsole.app.approvals.ApprovalsScreen
 import com.carvolf.volfconsole.app.branding.BrandingScreen
@@ -96,7 +95,6 @@ private fun NavDestination.tabSection(): ConsoleSection? = when {
 
 /** One garage's features. */
 @Serializable data class GarageFeaturesRoute(val id: String)
-@Serializable data object DesignSystemRoute
 
 private val ACCOUNT_ITEM = GmNavItem("Account", GmIcons.User)
 
@@ -242,10 +240,8 @@ private fun Main(areas: List<String>? = null, startSection: String? = null, onEx
                         sections = more,
                         onOpenSection = { nav.navigate(SectionRoute(it.name)) },
                         onExitDemo = onExitDemo,
-                        onOpenDesignSystem = if (environment.developerTools) ({ nav.navigate(DesignSystemRoute) }) else null,
                     )
                 }
-                if (environment.developerTools) composable<DesignSystemRoute> { GhostMScreen(onBack = { nav.popBackStack() }) }
             }
         }
     }

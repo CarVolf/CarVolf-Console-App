@@ -56,6 +56,17 @@ class AuthRepositoryTest {
     }
 
     @Test
+    fun theEmailIsRememberedOnlyOnceThePasswordIsAcceptedAndOutlivesSignOut() = runTest {
+        val session = InMemorySessionStore()
+        val auth = repository(session)
+        assertNull(auth.lastEmail)
+        auth.startSignIn(" asha@carvolf.in ", "pw")
+        assertEquals("asha@carvolf.in", auth.lastEmail)
+        auth.signOut()
+        assertEquals("asha@carvolf.in", auth.lastEmail)
+    }
+
+    @Test
     fun theCodeStoresTheNewSessionAndDropsThePreviousPerson() = runTest {
         val session = InMemorySessionStore().apply { saveToken("t.s") }
         val auth = repository(session)

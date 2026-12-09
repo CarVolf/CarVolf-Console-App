@@ -42,7 +42,6 @@ fun AccountScreen(
     sections: List<ConsoleSection>,
     onOpenSection: (ConsoleSection) -> Unit,
     onExitDemo: (() -> Unit)? = null,
-    onOpenDesignSystem: (() -> Unit)? = null,
     viewModel: AccountViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -64,12 +63,6 @@ fun AccountScreen(
                     Icon(section.icon, contentDescription = null, tint = colors.textMuted)
                 }, showChevron = true, onClick = { onOpenSection(section) })
             }
-        }
-
-        if (onOpenDesignSystem != null) GmCard(title = "Developer", description = "Shown in debug builds only.", contentPadding = false) {
-            GmListRow("GhostM", description = "Design system: tokens and every component", leading = {
-                Icon(GmIcons.Palette, contentDescription = null, tint = colors.textMuted)
-            }, showChevron = true, onClick = onOpenDesignSystem)
         }
 
         if (onExitDemo != null) GmButton("Exit Demo", onClick = onExitDemo, variant = ButtonVariant.Outline, fullWidth = true)

@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -71,6 +72,8 @@ private enum class LoginPage { SignIn, Code, ForgotPassword }
 fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), onExploreDemo: (() -> Unit)? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
+    // Once the password is accepted, Android's password manager (if any) offers to save the email and password.
+    val autofill = LocalAutofillManager.current
     val colors = GmTheme.colors
     var forgot by rememberSaveable { mutableStateOf(false) }
     var notice by rememberSaveable { mutableStateOf<String?>(null) }
@@ -166,11 +169,11 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), onExploreDemo: ((
                         GmPasswordField(
                             state = viewModel.password, label = "Password", placeholder = "Enter password",
                             enabled = !state.busy, error = state.passwordError,
-                            onImeAction = { focus.clearFocus(); viewModel.signIn() },
+                            onImeAction = { focus.clearFocus(); viewModel.signIn(onPasswordAccepted = { autofill?.commit() }) },
                             fieldModifier = Modifier.semantics { contentType = ContentType.Password },
                         )
                         state.error?.let { GmAlert(it, tone = Tone.Error) }
-                        GmButton("Continue", onClick = { focus.clearFocus(); viewModel.signIn() },
+                        GmButton("Continue", onClick = { focus.clearFocus(); viewModel.signIn(onPasswordAccepted = { autofill?.commit() }) },
                             size = ButtonSize.Large, loading = state.busy, fullWidth = true)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
                             Text("Forgot password?", style = GmType.caption, color = colors.textMuted)

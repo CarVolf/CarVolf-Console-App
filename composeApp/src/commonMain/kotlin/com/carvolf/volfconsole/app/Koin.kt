@@ -23,7 +23,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
-/** Build facts the screens need. [developerTools] is true only in debug builds: it shows the Design System screen. */
+/** Build facts the screens need. [developerTools] is true only in debug builds: it offers Explore Demo on sign-in. */
 data class AppEnvironment(val developerTools: Boolean = false)
 
 /** Everything the screens need. The platform supplies [ApiConfig], [SessionStore] and [AppEnvironment]. */

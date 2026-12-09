@@ -36,7 +36,8 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
     private val _state = MutableStateFlow(SignInState())
     val state: StateFlow<SignInState> = _state
 
-    val email = TextFieldState()
+    /** Filled with the last sign-in's email on this phone. */
+    val email = TextFieldState(auth.lastEmail.orEmpty())
 
     /** Held as TextFieldState so the secure field never copies the password into plain Strings it keeps. */
     val password = TextFieldState()
@@ -50,7 +51,11 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
     fun onPasswordChanged() = _state.update { if (it.passwordError == null && it.error == null) it else it.copy(passwordError = null, error = null) }
     fun onCodeChanged() = _state.update { if (it.codeError == null && it.error == null) it else it.copy(codeError = null, error = null) }
 
-    fun signIn() {
+    /**
+     * [onPasswordAccepted] runs once the server accepts the password and before the field is cleared, so the screen
+     * can ask Android's password manager to save it.
+     */
+    fun signIn(onPasswordAccepted: () -> Unit = {}) {
         if (_state.value.busy) return
         val emailValue = email.text.toString().trim()
         val passwordValue = password.text.toString()
@@ -65,6 +70,7 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 challenge = auth.startSignIn(emailValue, passwordValue).challenge
+                onPasswordAccepted()
                 password.clearText()
                 code.clearText()
                 _state.update { SignInState(step = SignInStep.Code) }

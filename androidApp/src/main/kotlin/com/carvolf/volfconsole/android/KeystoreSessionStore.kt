@@ -73,6 +73,11 @@ class KeystoreSessionStore(context: Context) : SessionStore {
         state.value = false
     }
 
+    /** The email only, in plain preferences: it is not a secret, and it stays after sign-out. */
+    override fun lastEmail(): String? = prefs.getString(LAST_EMAIL, null)
+
+    override fun saveLastEmail(email: String) = prefs.edit { putString(LAST_EMAIL, email) }
+
     /** Drops the opened token from memory: the next use asks for the fingerprint again. */
     fun lock() {
         if (!hasLockedToken() || unlockedToken == null) return
@@ -270,6 +275,7 @@ class KeystoreSessionStore(context: Context) : SessionStore {
         const val BIO_IV = "bio_token_iv"
         const val BIO_WRAPPED_KEY = "bio_wrapped_key"
         const val BIO_ENABLED = "bio_enabled"
+        const val LAST_EMAIL = "last_email"
 
         val BIO_SESSION_KEYS = listOf(BIO_TOKEN, BIO_IV, BIO_WRAPPED_KEY)
         val SESSION_KEYS = listOf(TOKEN, TOKEN_IV) + BIO_SESSION_KEYS
