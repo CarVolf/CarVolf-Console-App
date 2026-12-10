@@ -8,6 +8,8 @@ import com.carvolf.volfconsole.shared.api.CityInput
 import com.carvolf.volfconsole.shared.api.FeatureChange
 import com.carvolf.volfconsole.shared.api.GarageStatusChange
 import com.carvolf.volfconsole.shared.api.MasterPage
+import com.carvolf.volfconsole.shared.api.PartBrandInput
+import com.carvolf.volfconsole.shared.api.PartCategoryInput
 import com.carvolf.volfconsole.shared.api.RejectChange
 import com.carvolf.volfconsole.shared.api.StateInput
 import com.carvolf.volfconsole.shared.auth.InMemorySessionStore
@@ -20,6 +22,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -135,6 +138,44 @@ class WriteApiTest {
             ),
             seen,
         )
+    }
+
+    @Test
+    fun partCategoriesAndBrandsGoToTheirOwnPathsWithTheTaxRateAsAString() = runTest {
+        val seen = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            seen += "${request.method.value} ${request.url.encodedPath} ${request.body.toByteArray().decodeToString()}"
+            respond("""{"data":{"id":"x1"},"message":"Saved."}""", HttpStatusCode.OK, jsonHeaders)
+        }
+        val api = client(engine)
+        assertEquals("Saved.", api.savePartCategory(null, PartCategoryInput("Filters", "8421", "1800")))
+        api.savePartCategory("c1", PartCategoryInput("Filters", "", ""))
+        api.savePartBrand(null, PartBrandInput("Test Brand", isOem = true))
+        api.savePartBrand("b1", PartBrandInput("Test Brand", isOem = false))
+        api.deletePartCategory("c1")
+        api.deletePartBrand("b1")
+        assertEquals(
+            listOf(
+                """POST /api/console/v1/master/parts/categories {"name":"Filters","hsnCode":"8421","defaultTaxRate":"1800"}""",
+                """PUT /api/console/v1/master/parts/categories/c1 {"name":"Filters","hsnCode":"","defaultTaxRate":""}""",
+                """POST /api/console/v1/master/parts/brands {"name":"Test Brand","isOem":true}""",
+                """PUT /api/console/v1/master/parts/brands/b1 {"name":"Test Brand","isOem":false}""",
+                "DELETE /api/console/v1/master/parts/categories/c1 ",
+                "DELETE /api/console/v1/master/parts/brands/b1 ",
+            ),
+            seen,
+        )
+    }
+
+    @Test
+    fun aCategoryWithoutAnHsnCodeDecodesItsValueAsNull() {
+        val page = Json { ignoreUnknownKeys = true }.decodeFromString(
+            MasterPage.serializer(),
+            """{"items":[{"id":"c1","name":"Filters","detail":null,"meta":"0 parts","status":null,"values":{"name":"Filters","hsnCode":null,"defaultTaxRate":"1800"}}]}""",
+        )
+        val values = page.items.single().values!!
+        assertEquals(null, values["hsnCode"]!!.contentOrNull)
+        assertEquals("1800", values["defaultTaxRate"]!!.content)
     }
 
     @Test

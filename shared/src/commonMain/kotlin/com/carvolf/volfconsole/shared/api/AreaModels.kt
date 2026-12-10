@@ -157,6 +157,18 @@ data class StateInput(val name: String, val code: String, val gstCode: String, v
 @Serializable
 data class CityInput(val stateId: String, val name: String)
 
+// Parts writes (POST/PUT/DELETE /master/parts/{categories,brands}[/{id}]). The server's schema checks every field.
+
+/**
+ * A part category. [hsnCode] is 4 to 8 digits or "" for none. [defaultTaxRate] is the GST rate in basis points as a
+ * string ("1800" is 18%), or "" for none: the server's schema reads strings, and turns "" into no value.
+ */
+@Serializable
+data class PartCategoryInput(val name: String, val hsnCode: String, val defaultTaxRate: String)
+
+@Serializable
+data class PartBrandInput(val name: String, val isOem: Boolean)
+
 /** A state in the city form's picker (GET /master/locations/states). */
 @Serializable
 data class StateOption(val id: String, val name: String)
