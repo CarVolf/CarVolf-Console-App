@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.carvolf.volfconsole.shared.api.ApiException
 import com.carvolf.volfconsole.shared.api.CodeMethod
 import com.carvolf.volfconsole.shared.auth.AuthRepository
+import com.carvolf.volfconsole.shared.auth.SignInStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -23,16 +24,23 @@ data class SignInState(
     val emailError: String? = null,
     val passwordError: String? = null,
     val codeError: String? = null,
+    /** "Trust This Phone" is offered: an authenticator code on a phone with a fingerprint or screen lock key. */
+    val canTrust: Boolean = false,
+    val trustDevice: Boolean = false,
 )
 
 /**
  * Two-step sign-in, as console accounts require: email and password, then a code from the authenticator app (or a
  * backup code). The password step returns a short-lived challenge that this view model keeps in memory only and
- * sends back with the code; it is never stored, logged or shown. Nothing here trusts the device: every sign-in asks
- * for a code. Fingerprint unlock is separate, switched on from Account, and only reopens an existing session
- * ([BiometricLock]).
+ * sends back with the code; it is never stored, logged or shown.
+ *
+ * "Trust This Phone" (unticked by default, authenticator code only) asks the server for a device token, kept by
+ * [TrustedDevice] behind the fingerprint or screen lock. The next sign-in with the same email asks for the
+ * fingerprint or screen lock, sends the token with the password and skips the code; the server renews the token each
+ * time. A refused token is forgotten and the code asked for as usual; a cancelled prompt just means a code this time.
+ * Fingerprint unlock is separate, switched on from Account, and only reopens an existing session ([BiometricLock]).
  */
-class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
+class SignInViewModel(private val auth: AuthRepository, private val device: TrustedDevice) : ViewModel() {
     private val _state = MutableStateFlow(SignInState())
     val state: StateFlow<SignInState> = _state
 
@@ -46,6 +54,9 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
 
     /** The pending sign-in, between the two steps. In memory only. */
     private var challenge: String? = null
+
+    /** The email the pending sign-in is for, to keep a device token under. */
+    private var pendingEmail: String? = null
 
     fun onEmailChanged() = _state.update { if (it.emailError == null && it.error == null) it else it.copy(emailError = null, error = null) }
     fun onPasswordChanged() = _state.update { if (it.passwordError == null && it.error == null) it else it.copy(passwordError = null, error = null) }
@@ -68,12 +79,28 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
 
         _state.update { it.copy(busy = true, error = null, emailError = null, passwordError = null) }
         viewModelScope.launch {
+            val deviceToken = deviceTokenFor(emailValue)
             try {
-                challenge = auth.startSignIn(emailValue, passwordValue).challenge
-                onPasswordAccepted()
-                password.clearText()
-                code.clearText()
-                _state.update { SignInState(step = SignInStep.Code) }
+                when (val start = auth.startSignIn(emailValue, passwordValue, deviceToken)) {
+                    is SignInStart.CodeNeeded -> {
+                        if (start.deviceRefused) device.forget()
+                        challenge = start.challenge
+                        pendingEmail = emailValue
+                        onPasswordAccepted()
+                        password.clearText()
+                        code.clearText()
+                        _state.update { SignInState(step = SignInStep.Code, canTrust = device.isAvailable()) }
+                    }
+                    is SignInStart.SignedIn -> {
+                        // The token sent no longer works: keep the renewed one, or nothing.
+                        val renewed = start.deviceToken
+                        if (renewed == null || !device.save(emailValue, renewed)) device.forget()
+                        onPasswordAccepted()
+                        password.clearText()
+                        // The app moves to the console as the session appears.
+                        _state.update { SignInState() }
+                    }
+                }
             } catch (e: ApiException) {
                 password.clearText()
                 _state.update {
@@ -88,12 +115,26 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
         }
     }
 
+    /**
+     * This phone's device token for [email], after the fingerprint or screen lock; null when there is none for this
+     * email or the person closed the prompt (a code this time).
+     */
+    private suspend fun deviceTokenFor(email: String): String? {
+        if (!device.isAvailable() || device.email() != TrustedDevice.normalize(email)) return null
+        return when (val opened = device.open()) {
+            is TrustedOpen.Opened -> opened.token
+            TrustedOpen.Cancelled, TrustedOpen.Gone -> null
+        }
+    }
+
     /** Switches between the authenticator code and a backup code. */
     fun useMethod(method: CodeMethod) {
         if (_state.value.busy) return
         code.clearText()
         _state.update { it.copy(method = method, codeError = null, error = null) }
     }
+
+    fun onTrustDeviceChanged(trust: Boolean) = _state.update { it.copy(trustDevice = trust) }
 
     fun verify() {
         val current = _state.value
@@ -110,10 +151,15 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
         }
 
         _state.update { it.copy(busy = true, error = null, codeError = null) }
+        val trust = current.canTrust && current.trustDevice && current.method == CodeMethod.Authenticator
+        val email = pendingEmail
         viewModelScope.launch {
             try {
-                auth.completeSignIn(pending, current.method, value)
+                val deviceToken = auth.completeSignIn(pending, current.method, value, trustDevice = trust)
+                // Nothing to keep from a server without trusted devices; the sign-in stands either way.
+                if (deviceToken != null && email != null) device.save(email, deviceToken)
                 challenge = null
+                pendingEmail = null
                 code.clearText()
                 // The app moves to the console as the session appears; nothing else to show here.
                 _state.update { SignInState() }
@@ -135,6 +181,7 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
 
     private fun backToPassword(message: String?) {
         challenge = null
+        pendingEmail = null
         code.clearText()
         _state.update { SignInState(error = message) }
     }

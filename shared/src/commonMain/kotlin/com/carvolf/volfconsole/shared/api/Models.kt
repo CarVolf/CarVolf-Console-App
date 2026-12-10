@@ -25,25 +25,39 @@ internal data class ErrorBody(
 
 // ---------- Sign-in ----------
 
+/** [deviceToken]: this phone's trusted-device token, sent only with the email it was issued for. Null is left out. */
 @Serializable
-internal data class PasswordRequest(val email: String, val password: String)
+internal data class PasswordRequest(val email: String, val password: String, val deviceToken: String? = null) {
+    override fun toString() = "PasswordRequest(…)"
+}
 
 /**
- * The password was right; the sign-in waits for a code. [challenge] is opaque and short-lived (10 minutes, one use):
- * the app keeps it in memory only and sends it back with the code. It is never stored or logged.
+ * The password was right. Usually the sign-in waits for a code: [challenge] is opaque and short-lived (10 minutes,
+ * one use), kept in memory only and sent back with the code, never stored or logged.
+ *
+ * On a trusted phone (a [PasswordRequest.deviceToken] the server accepted) [twoFactorRequired] is false and the
+ * answer carries the session itself ([token], [user]) and a renewed [deviceToken]; the old one no longer works. A
+ * server without trusted devices always asks for the code.
  */
 @Serializable
 data class PasswordStep(
-    val twoFactorRequired: Boolean,
-    val challenge: String,
+    val twoFactorRequired: Boolean = true,
+    val challenge: String? = null,
     val challengeExpiresAt: String? = null,
     val methods: List<String> = emptyList(),
+    val token: String? = null,
+    val expiresAt: String? = null,
+    val absoluteExpiresAt: String? = null,
+    val user: User? = null,
+    val deviceToken: String? = null,
+    val deviceTrustedUntil: String? = null,
 ) {
-    override fun toString() = "PasswordStep(methods=$methods)"
+    override fun toString() = "PasswordStep(twoFactorRequired=$twoFactorRequired, methods=$methods)"
 }
 
+/** [trustDevice] is sent only when true (an authenticator code only; the server ignores it on a backup code). */
 @Serializable
-internal data class CodeRequest(val challenge: String, val code: String) {
+internal data class CodeRequest(val challenge: String, val code: String, val trustDevice: Boolean? = null) {
     override fun toString() = "CodeRequest(…)"
 }
 
@@ -56,13 +70,18 @@ enum class CodeMethod(internal val path: String) {
     BackupCode("backup-code"),
 }
 
-/** The code was accepted: a console session. [token] goes to the [com.carvolf.volfconsole.shared.auth.SessionStore] only. */
+/**
+ * The code was accepted: a console session. [token] goes to the [com.carvolf.volfconsole.shared.auth.SessionStore]
+ * only. [deviceToken] comes back only when the phone asked to be trusted and the server supports it.
+ */
 @Serializable
 data class SignedIn(
     val token: String,
     val expiresAt: String? = null,
     val absoluteExpiresAt: String? = null,
     val user: User,
+    val deviceToken: String? = null,
+    val deviceTrustedUntil: String? = null,
 ) {
     override fun toString() = "SignedIn(user=${user.id})"
 }

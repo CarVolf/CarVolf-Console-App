@@ -70,21 +70,24 @@ class ApiClient(
         }
     }
 
-    /** Email and password. Answers with the challenge for [codeStep]; no session exists yet. */
-    suspend fun passwordStep(email: String, password: String): PasswordStep =
+    /**
+     * Email and password, with this phone's trusted-device token if it has one. Answers with the challenge for
+     * [codeStep], or on a trusted phone with the session itself (see [PasswordStep]).
+     */
+    suspend fun passwordStep(email: String, password: String, deviceToken: String? = null): PasswordStep =
         call(PasswordStep.serializer(), authenticated = false) {
             http.post("$BASE/auth/sign-in") {
                 contentType(ContentType.Application.Json)
-                setBody(PasswordRequest(email, password))
+                setBody(PasswordRequest(email, password, deviceToken))
             }
         }
 
-    /** The code for a [PasswordStep.challenge]. Answers with the session token. */
-    suspend fun codeStep(method: CodeMethod, challenge: String, code: String): SignedIn =
+    /** The code for a [PasswordStep.challenge]. Answers with the session token; [trustDevice] asks for a device token too. */
+    suspend fun codeStep(method: CodeMethod, challenge: String, code: String, trustDevice: Boolean = false): SignedIn =
         call(SignedIn.serializer(), authenticated = false) {
             http.post("$BASE/auth/two-factor/${method.path}") {
                 contentType(ContentType.Application.Json)
-                setBody(CodeRequest(challenge, code))
+                setBody(CodeRequest(challenge, code, trustDevice.takeIf { it && method == CodeMethod.Authenticator }))
             }
         }
 

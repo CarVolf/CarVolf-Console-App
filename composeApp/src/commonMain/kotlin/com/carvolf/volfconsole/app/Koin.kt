@@ -4,6 +4,8 @@ import com.carvolf.volfconsole.app.account.AccountViewModel
 import com.carvolf.volfconsole.app.signin.BiometricLock
 import com.carvolf.volfconsole.app.signin.SignInViewModel
 import com.carvolf.volfconsole.app.signin.NoBiometricLock
+import com.carvolf.volfconsole.app.signin.NoTrustedDevice
+import com.carvolf.volfconsole.app.signin.TrustedDevice
 import com.carvolf.volfconsole.shared.api.ApiClient
 import com.carvolf.volfconsole.shared.api.ApiConfig
 import com.carvolf.volfconsole.shared.auth.AuthRepository
@@ -32,11 +34,13 @@ fun appModule(
     session: SessionStore,
     environment: AppEnvironment = AppEnvironment(),
     biometricLock: BiometricLock = NoBiometricLock,
+    trustedDevice: TrustedDevice = NoTrustedDevice,
 ) = module {
     single { config }
     single { session }
     single { environment }
     single { biometricLock }
+    single { trustedDevice }
     single { ApiClient(get(), get()) }
     single { AuthRepository(get(), get()) }
     viewModelOf(::SignInViewModel)

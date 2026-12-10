@@ -3,6 +3,7 @@ package com.carvolf.volfconsole.app.account
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.carvolf.volfconsole.app.signin.BiometricLock
+import com.carvolf.volfconsole.app.signin.TrustedDevice
 import com.carvolf.volfconsole.app.signin.UnlockResult
 import com.carvolf.volfconsole.shared.api.ApiException
 import com.carvolf.volfconsole.shared.api.Me
@@ -19,7 +20,11 @@ sealed interface AccountState {
     data class Failed(val message: String) : AccountState
 }
 
-class AccountViewModel(private val auth: AuthRepository, private val lock: BiometricLock) : ViewModel() {
+class AccountViewModel(
+    private val auth: AuthRepository,
+    private val lock: BiometricLock,
+    private val device: TrustedDevice,
+) : ViewModel() {
     private val _state = MutableStateFlow<AccountState>(AccountState.Loading)
     val state: StateFlow<AccountState> = _state
 
@@ -30,6 +35,10 @@ class AccountViewModel(private val auth: AuthRepository, private val lock: Biome
     private val _biometricMessage = MutableStateFlow<String?>(null)
     val biometricMessage: StateFlow<String?> = _biometricMessage
     private var biometricBusy = false
+
+    /** The email this phone is trusted for (it skips the authenticator code at sign-in), or null. */
+    private val _trustedEmail = MutableStateFlow(device.email())
+    val trustedEmail: StateFlow<String?> = _trustedEmail
 
     init {
         if (auth.signedIn.value) load() else _state.value = AccountState.NoSession
@@ -54,6 +63,15 @@ class AccountViewModel(private val auth: AuthRepository, private val lock: Biome
             }
             biometricBusy = false
         }
+    }
+
+    /**
+     * Stops trusting this phone: deletes the kept device token and its key, so the next sign-in asks for an
+     * authenticator code. The session stays signed in. The screen confirms first.
+     */
+    fun forgetThisPhone() {
+        device.forget()
+        _trustedEmail.value = device.email()
     }
 
     fun signOut() {
