@@ -46,6 +46,7 @@ import com.carvolf.volfconsole.app.ghostm.components.ButtonSize
 import com.carvolf.volfconsole.app.ghostm.components.ButtonVariant
 import com.carvolf.volfconsole.app.ghostm.components.GmAlert
 import com.carvolf.volfconsole.app.ghostm.components.GmButton
+import com.carvolf.volfconsole.app.ghostm.components.GmCheckbox
 import com.carvolf.volfconsole.app.ghostm.components.GmFieldGroup
 import com.carvolf.volfconsole.app.ghostm.components.GmIconButton
 import com.carvolf.volfconsole.app.ghostm.components.GmPasswordField
@@ -198,6 +199,15 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), onExploreDemo: ((
                             enabled = !state.busy, error = state.codeError,
                             fieldModifier = Modifier.semantics { contentType = ContentType.SmsOtpCode },
                         )
+                        if (authenticator && state.canTrust) {
+                            GmCheckbox(
+                                checked = state.trustDevice,
+                                onCheckedChange = viewModel::onTrustDeviceChanged,
+                                label = "Trust This Phone for 30 Days",
+                                description = "Next time, sign in with your password and fingerprint or screen lock instead of a code.",
+                                enabled = !state.busy,
+                            )
+                        }
                         state.error?.let { GmAlert(it, tone = Tone.Error) }
                         GmButton("Verify", onClick = { focus.clearFocus(); viewModel.verify() },
                             size = ButtonSize.Large, loading = state.busy, fullWidth = true)

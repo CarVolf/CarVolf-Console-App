@@ -23,11 +23,13 @@ class CarVolfApplication : Application() {
             userAgent = "CarVolfMobile/${BuildConfig.VERSION_NAME} Android",
         )
         val session = KeystoreSessionStore(this)
-        val lock = AndroidBiometricLock(this, session, activities::get)
+        val prompter = BiometricPrompter(this, activities::get)
+        val lock = AndroidBiometricLock(session, prompter)
+        val trustedDevice = AndroidTrustedDevice(this, prompter)
         registerActivityLifecycleCallbacks(LockOnReturn(session))
         startKoin {
             androidContext(this@CarVolfApplication)
-            modules(appModule(config, session, AppEnvironment(developerTools = BuildConfig.DEBUG), lock))
+            modules(appModule(config, session, AppEnvironment(developerTools = BuildConfig.DEBUG), lock, trustedDevice))
         }
     }
 
