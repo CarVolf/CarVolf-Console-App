@@ -136,7 +136,7 @@ fun MasterListScreen(
             title = "Delete ${row.name}?",
             description = when (list) {
                 MasterList.States -> "Its cities go with it. A state that garage branches, customers or invoices use can't be deleted."
-                MasterList.PartCategories -> "A category garages file parts under can't be deleted. Garages keep the parts they have."
+                MasterList.PartCategories -> "A category garages file parts under can't be deleted."
                 MasterList.PartBrands -> "A brand garages stock parts of can't be deleted."
                 else -> "A city that garage branches or customers use can't be deleted."
             },
