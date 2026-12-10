@@ -34,13 +34,13 @@ import kotlinx.serialization.json.contentOrNull
  * anything else (a duplicate, a state that no longer exists) above the fields.
  */
 
-private const val NAME_MAX = 60
+internal const val NAME_MAX = 60
 
-private fun Map<String, JsonPrimitive>?.text(key: String) = this?.get(key)?.contentOrNull.orEmpty()
+internal fun Map<String, JsonPrimitive>?.text(key: String) = this?.get(key)?.contentOrNull.orEmpty()
 
 /** The refusal above the fields, unless it names one of [fields]. */
 @Composable
-private fun FormAlert(error: ActionError?, vararg fields: String) {
+internal fun FormAlert(error: ActionError?, vararg fields: String) {
     if (error != null && fields.none { error.fields[it] != null }) GmAlert(error.message, tone = Tone.Error)
 }
 

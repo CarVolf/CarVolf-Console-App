@@ -200,6 +200,22 @@ class ApiClient(
     private fun locationPath(kind: String, id: String?) =
         "$BASE/master/locations/$kind" + (id?.let { "/${it.encodeURLPathPart()}" } ?: "")
 
+    /** Add a part category ([id] null) or edit one. */
+    suspend fun savePartCategory(id: String?, input: PartCategoryInput): String =
+        write(partsPath("categories", id), input, if (id == null) HttpMethod.Post else HttpMethod.Put)
+
+    /** Add a part brand ([id] null) or edit one. */
+    suspend fun savePartBrand(id: String?, input: PartBrandInput): String =
+        write(partsPath("brands", id), input, if (id == null) HttpMethod.Post else HttpMethod.Put)
+
+    /** Super Admin only, and never forced: the server refuses a category or brand garages' parts use. */
+    suspend fun deletePartCategory(id: String): String = write<JsonElement>(partsPath("categories", id), null, HttpMethod.Delete)
+
+    suspend fun deletePartBrand(id: String): String = write<JsonElement>(partsPath("brands", id), null, HttpMethod.Delete)
+
+    private fun partsPath(kind: String, id: String?) =
+        "$BASE/master/parts/$kind" + (id?.let { "/${it.encodeURLPathPart()}" } ?: "")
+
     /** Switch modules for every garage. Sends allGarages: true, which the server requires for this. */
     suspend fun changeEveryGaragesFeatures(change: FeatureChange): String =
         write("$BASE/features", AllGaragesFeatureChange(allGarages = true, change.moduleKeys, change.target, change.reason))

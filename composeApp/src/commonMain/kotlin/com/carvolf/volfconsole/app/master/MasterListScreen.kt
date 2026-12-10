@@ -71,7 +71,7 @@ fun MasterListScreen(
     var deleting by remember { mutableStateOf<MasterRow?>(null) }
     var error by remember { mutableStateOf<ActionError?>(null) }
     val open = { edit: Edit -> error = null; form = edit; if (list == MasterList.Cities) viewModel.stateOptions.load() }
-    val noun = if (list == MasterList.States) "State" else "City"
+    val noun = list.noun
     GmPage(
         toasts = toasts,
         topBar = {
@@ -123,19 +123,22 @@ fun MasterListScreen(
     form?.let { edit ->
         val close = { form = null }
         val failed = { e: ActionError -> error = e }
-        if (list == MasterList.States) {
-            StateFormDialog(edit.row, busy, error, onSave = { viewModel.saveState(edit.row?.id, it, failed, close) }, onDismiss = close)
-        } else {
-            CityFormDialog(edit.row, stateOptions, busy, error, onSave = { viewModel.saveCity(edit.row?.id, it, failed, close) }, onDismiss = close)
+        when (list) {
+            MasterList.States -> StateFormDialog(edit.row, busy, error, onSave = { viewModel.saveState(edit.row?.id, it, failed, close) }, onDismiss = close)
+            MasterList.Cities -> CityFormDialog(edit.row, stateOptions, busy, error, onSave = { viewModel.saveCity(edit.row?.id, it, failed, close) }, onDismiss = close)
+            MasterList.PartCategories -> PartCategoryFormDialog(edit.row, busy, error, onSave = { viewModel.savePartCategory(edit.row?.id, it, failed, close) }, onDismiss = close)
+            MasterList.PartBrands -> PartBrandFormDialog(edit.row, busy, error, onSave = { viewModel.savePartBrand(edit.row?.id, it, failed, close) }, onDismiss = close)
+            else -> Unit
         }
     }
     deleting?.let { row ->
         ActionConfirm(
             title = "Delete ${row.name}?",
-            description = if (list == MasterList.States) {
-                "Its cities go with it. A state that garage branches, customers or invoices use can't be deleted."
-            } else {
-                "A city that garage branches or customers use can't be deleted."
+            description = when (list) {
+                MasterList.States -> "Its cities go with it. A state that garage branches, customers or invoices use can't be deleted."
+                MasterList.PartCategories -> "A category garages file parts under can't be deleted."
+                MasterList.PartBrands -> "A brand garages stock parts of can't be deleted."
+                else -> "A city that garage branches or customers use can't be deleted."
             },
             confirmLabel = "Delete $noun",
             busy = busy,
