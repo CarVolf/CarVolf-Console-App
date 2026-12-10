@@ -99,7 +99,7 @@ H5 and H6 are not defined: a phone screen has no use for six heading levels, and
 
 | Token | Values |
 | --- | --- |
-| `GmSpacing` | `xs 4`, `sm 8`, `md 12`, `lg 16`, `xl 20`, `xxl 24`, `xxxl 32`, `huge 48`; semantic: `page 16`, `section 16`, `card 20` (`cardCompact 16`), `rowHorizontal 16`, `rowVertical 12`, `field 20` (between fields), `label 8` (label to control), `control 8` (between buttons), `inline 6` (icon to text) |
+| `GmSpacing` | `xs 4`, `sm 8`, `md 12`, `lg 16`, `xl 20`, `xxl 24`, `xxxl 32`, `huge 48`; semantic: `page 8`, `section 8` (the console app's page margin and section gap; inner padding keeps its own tokens), `card 20` (`cardCompact 16`), `rowHorizontal 16`, `rowVertical 12`, `field 20` (between fields), `label 8` (label to control), `control 8` (between buttons), `inline 6` (icon to text) |
 | `GmRadius` | `xs 4` (checkbox, thumb), `control 6` (every control), `card 16` (cards, dialogs, sheets), `surface 20` |
 | `GmStroke` | `hairline` (1px), `default 1dp`, `focus 2dp`, `focusHalo 3dp` |
 | `GmControlSize` | `xs 28`, `sm 32`, `md 40`, `lg 48`; every touch target is at least 48dp |
