@@ -20,9 +20,12 @@ object GmSpacing {
     val xxxl = 32.dp
     val huge = 48.dp
 
-    /** Left and right page margin, and the gap between page sections (bars, cards, tabs, lists). */
-    val page = lg
-    val section = lg
+    /**
+     * Left and right page margin, and the gap between page sections (bars, cards, tabs, lists): 8dp, the console app's
+     * choice (10 Dec 2026). Inner padding (cards, rows, fields) stays on its own tokens.
+     */
+    val page = sm
+    val section = sm
     /** Inside a card (Ghost-UI --card-spacing 20); `cardCompact` for small and stat cards. */
     val card = xl
     val cardCompact = lg

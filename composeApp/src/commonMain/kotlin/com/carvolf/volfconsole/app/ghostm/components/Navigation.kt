@@ -158,7 +158,7 @@ fun GmTopBar(
     val colors = GmTheme.colors
     Column(modifier.fillMaxWidth().background(colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = if (onBack != null) GmSpacing.xs else GmSpacing.page, end = GmSpacing.xs),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = if (onBack != null) GmSpacing.xs else GmSpacing.page, end = GmSpacing.page),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) GmIconButton(GmIcons.ArrowLeft, "Back", onClick = onBack)
