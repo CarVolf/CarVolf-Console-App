@@ -78,7 +78,9 @@ The short version:
 
 ## Git
 
-- Work on a branch, never on `main`. Open a pull request against `main` on `github.com/XCarVolf/CarVolf_Console-App`.
+- Work on a branch, never on `main`. Open a pull request against `main` on `github.com/CarVolf/CarVolf-Console-App`
+  (private, owned by the CarVolf GitHub account since 11 Dec 2026; before that `XCarVolf/CarVolf_Console-App`, which
+  is no longer used).
 - Never force-push and never rewrite pushed history.
 - Never commit `local.properties`, keystores, `google-services.json`, `.env` files or any secret. `local.properties`
   holds the SDK path and debug server settings and stays on each machine.
