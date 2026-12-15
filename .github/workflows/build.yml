@@ -1,12 +1,17 @@
-# The three checks AGENTS.md requires before a change is done, on every pull request and on main.
+# The three checks AGENTS.md requires before a change is done, on pull requests and on main.
 # Android (tests + debug APK) runs on Linux; the iOS compile needs macOS, whose minutes cost 10x on a private repo.
+# Actions minutes are limited (2,000 a month on the free plan), so documentation-only changes and draft pull
+# requests run nothing, and a pull request compiles for iOS only when it carries the "ios" label.
 name: Build
 
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
   push:
     branches: [main]
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
   workflow_dispatch:
 
 # A newer push to the same pull request cancels the older run.
@@ -24,6 +29,7 @@ env:
 jobs:
   android:
     name: Android (tests + debug build)
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -45,7 +51,9 @@ jobs:
           name: test-reports
           path: shared/build/reports/tests/
           retention-days: 7
+      # Only main and hand-started runs keep the APK: every pull request's copy used up artifact storage.
       - name: Upload debug APK
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: carvolf-console-debug-apk
@@ -54,6 +62,12 @@ jobs:
 
   ios:
     name: iOS (compile)
+    # Every push to main and every hand-started run (Actions → Build → Run workflow, on any branch) compiles
+    # for iOS. A pull request does only with the "ios" label: add it when the change touches iOS code, Gradle
+    # or shared code that may not compile for Kotlin/Native, then push again.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.draft != true && contains(github.event.pull_request.labels.*.name, 'ios'))
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
