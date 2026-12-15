@@ -47,8 +47,14 @@ export ANDROID_HOME="$HOME/Library/Android/sdk"
 ```
 
 All three must pass before a change is done. Add or update tests in `shared/src/commonTest` for logic changes.
-CI (`.github/workflows/build.yml`) runs the same three on every pull request to `main`: Android on Linux, the iOS
-compile on macOS. Each PR run also uploads the debug APK.
+CI (`.github/workflows/build.yml`) runs the Android tests and debug build (on Linux) on every pull request to `main`
+and every push to `main`. Actions minutes are limited, and macOS minutes cost 10x, so:
+
+- A pull request compiles for iOS only when it has the `ios` label. Add it when the change touches iOS code,
+  Gradle or shared code, then push again: adding the label alone starts no run. Pushes to `main` and hand-started
+  runs always compile for iOS. Without the label, run the iOS compile yourself before calling the change done.
+- Draft pull requests and changes that touch only Markdown, `docs/` or `.claude/` run nothing.
+- The debug APK is uploaded only from `main` and hand-started runs, not from pull requests.
 
 To see a console area on a phone or emulator without signing in (debug builds only), pass a `ConsoleSection` name:
 
