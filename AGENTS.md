@@ -21,11 +21,13 @@ Multiplatform with Compose Multiplatform: Android now, iOS later. It is the mobi
 - **App name: CarVolf Console.**
 - This is a separate app from CarVolf BMS (`com.carvolf.carvolfbms`, repository `CarVolf_BMS-App`). Don't mix code
   or screens between them.
-- The server is the web console in `CarVolf/BMS-CarVolf`. **It has no mobile API yet**: today `/api/v1` lives only in
-  `apps/garage`, and console admins must use two-step sign-in, which the copied sign-in can't do. Every console area
-  (`composeApp/.../app/sections/`) shows a "Not Connected Yet" state until its endpoint exists. Design and build the
-  console API there first (bearer sign-in with the TOTP step, platform-admin check on every route, audit log), then
-  the client here. Release builds always use `https://volfconsole.carvolf.com`.
+- The server is `CarVolf/API-CarVolf`: the console API (`/api/console/v1`) lives in `apps/carvolf-api`, over
+  `packages/core`. Its `main` deploys to production as the Vercel project `api-carvolf` (https://api.carvolf.com),
+  so merging there releases. It answers only while `CONSOLE_API_ENABLED=true` is set on that project; otherwise every
+  console route returns 404. `volfconsole.carvolf.com` forwards `/api/*` to it. A new console endpoint is built and
+  merged there first (bearer sign-in with the TOTP step, platform-admin check on every route, audit log), then the
+  client here. An area without its endpoint shows "Not Connected Yet". Release builds always use
+  `https://volfconsole.carvolf.com`.
 - "Open Garage" (support mode) is browser-only by design on the web. Don't bring it to the app.
 - Never show sample data that could pass for real garages, plans or people.
 
