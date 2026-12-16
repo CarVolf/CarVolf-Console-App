@@ -63,7 +63,7 @@ enum class FieldSize(internal val height: Dp) { Medium(GmControlSize.md), Large(
 
 /** What the keyboard offers. Each sets the keyboard type, capitalisation and autocorrect for that kind of value. */
 enum class FieldKind(internal val keyboard: KeyboardOptions) {
-    Text(KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)),
+    Text(KeyboardOptions(capitalization = KeyboardCapitalization.Words)),
     Name(KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false)),
     Email(KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false)),
     /** Indian mobile numbers: pair with prefix = "+91". */
@@ -72,7 +72,7 @@ enum class FieldKind(internal val keyboard: KeyboardOptions) {
     Decimal(KeyboardOptions(keyboardType = KeyboardType.Decimal)),
     /** Registration, part and Job ID codes: capitals, no autocorrect. */
     Code(KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false)),
-    Search(KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false)),
+    Search(KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search, autoCorrectEnabled = false)),
 }
 
 /**
@@ -256,8 +256,8 @@ internal fun FieldBox(
             .heightIn(min = size.height)
             .background(fill, GmRadius.controlShape)
             .border(width, stroke, GmRadius.controlShape)
-            .padding(start = if (leadingIcon != null) GmSpacing.md else GmSpacing.md, end = if (trailing != null) GmSpacing.xs else GmSpacing.md)
-            .padding(vertical = if (multiline) GmSpacing.sm + GmSpacing.xs else GmSpacing.none),
+            .padding(start = GmSpacing.fieldInset, end = if (trailing != null) GmSpacing.xs else GmSpacing.fieldInset)
+            .padding(vertical = if (multiline) GmSpacing.fieldInset else GmSpacing.none),
         verticalAlignment = if (multiline) Alignment.Top else Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm),
     ) {

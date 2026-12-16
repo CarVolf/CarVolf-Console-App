@@ -1,5 +1,7 @@
 package com.carvolf.volfconsole.app.ui
 
+import com.carvolf.volfconsole.app.ghostm.components.LocalGmBottomBarClearance
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +58,7 @@ fun <T> PagedListView(
                     derivedStateOf { lazy.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= lazy.layoutInfo.totalItemsCount - 4 } ?: false }
                 }
                 LaunchedEffect(nearEnd) { if (nearEnd) list.loadMore() }
-                LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), state = lazy) {
+                LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), state = lazy, contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
                     header()
                     items(state.items, key = key) { row(it) }
                     item(key = "footer") {

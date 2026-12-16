@@ -181,6 +181,7 @@ private fun Main(areas: List<String>? = null, superAdmin: Boolean = false, start
 
     GmPage(
         systemBarInsets = false,
+        drawBehindBottomBar = true,
         topBar = { if (current >= 0) GmTopBar(items[current].label) },
         bottomBar = {
             if (current >= 0) GmBottomNav(items, current, onSelect = { index ->

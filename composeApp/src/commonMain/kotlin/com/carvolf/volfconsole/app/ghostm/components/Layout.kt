@@ -26,6 +26,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,43 +50,76 @@ import com.carvolf.volfconsole.app.ghostm.tokens.GmType
  */
 
 /**
+ * @param floatingActionButton a [GmFab] that starts a new record; sits bottom end above any bottom bar.
  * @param systemBarInsets keeps content clear of the system navigation bar when there is no bottom bar.
  *   Pass false only for a shell whose child screens handle the insets themselves (the tabbed root).
+ * @param drawBehindBottomBar the content runs on to the bottom of the screen, under the [bottomBar] (the
+ *   [GmBottomNav], see-through around it). Screens inside keep its height clear at their end through
+ *   [LocalGmBottomBarClearance]: [GmPageColumn], the FAB and toasts do it themselves.
  */
 @Composable
 fun GmPage(
     modifier: Modifier = Modifier,
     topBar: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
     toasts: SnackbarHostState? = null,
     systemBarInsets: Boolean = true,
+    drawBehindBottomBar: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val clearance = LocalGmBottomBarClearance.current
     Scaffold(
         modifier = modifier,
         topBar = topBar,
         bottomBar = bottomBar,
-        snackbarHost = { if (toasts != null) GmToastHost(toasts) },
+        floatingActionButton = { Box(Modifier.padding(bottom = clearance)) { floatingActionButton() } },
+        snackbarHost = { if (toasts != null) GmToastHost(toasts, Modifier.padding(bottom = clearance)) },
         containerColor = GmTheme.colors.background,
         contentColor = GmTheme.colors.textPrimary,
         contentWindowInsets = if (systemBarInsets) WindowInsets.navigationBars.only(WindowInsetsSides.Bottom) else WindowInsets(0),
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.widthIn(max = GmLayout.contentMaxWidth).fillMaxSize()) {
-                content(PaddingValues(GmSpacing.page))
+        val direction = LocalLayoutDirection.current
+        val behind = drawBehindBottomBar && padding.calculateBottomPadding() > 0.dp
+        val inner = if (behind) PaddingValues(
+            start = padding.calculateStartPadding(direction), top = padding.calculateTopPadding(), end = padding.calculateEndPadding(direction),
+        ) else padding
+        CompositionLocalProvider(LocalGmBottomBarClearance provides if (behind) padding.calculateBottomPadding() else clearance) {
+            Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = GmLayout.contentMaxWidth).fillMaxSize()) {
+                    content(PaddingValues(GmSpacing.page))
+                }
             }
         }
     }
 }
 
-/** Scrolling page body: sections 16dp apart inside the page margin. For long lists use a LazyColumn. */
+/**
+ * How much of the bottom of the screen a see-through bottom bar covers ([GmPage]'s drawBehindBottomBar): a
+ * scrolling screen pads its end by this so its last item can scroll clear of the bar. 0 everywhere else, and
+ * inside sheets and dialogs.
+ */
+val LocalGmBottomBarClearance = compositionLocalOf { 0.dp }
+
+/**
+ * Scrolling page body: sections 16dp apart inside the page margin. For long lists use a LazyColumn.
+ * @param fabClearance true on a screen with a [GmFab], so the last section can scroll clear of the button.
+ */
 @Composable
-fun GmPageColumn(modifier: Modifier = Modifier, maxWidth: Dp = GmLayout.contentMaxWidth, content: @Composable ColumnScope.() -> Unit) {
+fun GmPageColumn(
+    modifier: Modifier = Modifier,
+    maxWidth: Dp = GmLayout.contentMaxWidth,
+    fabClearance: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = maxWidth).fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(GmSpacing.page),
+                .padding(
+                    start = GmSpacing.page, top = GmSpacing.page, end = GmSpacing.page,
+                    bottom = (if (fabClearance) GmFabClearance else GmSpacing.page) + LocalGmBottomBarClearance.current,
+                ),
             verticalArrangement = Arrangement.spacedBy(GmSpacing.section),
             content = content,
         )
@@ -99,7 +137,7 @@ fun GmActionBar(modifier: Modifier = Modifier, content: @Composable RowScope.() 
         GmDivider()
         Row(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(GmSpacing.page),
-            horizontalArrangement = Arrangement.spacedBy(GmSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(GmSpacing.control),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
         )
@@ -146,7 +184,7 @@ fun <T> GmTable(
                         Text(
                             col.header, style = GmType.label, color = colors.textMuted, maxLines = 1,
                             textAlign = if (col.align == CellAlign.End) TextAlign.End else TextAlign.Start,
-                            modifier = Modifier.weight(col.weight).padding(horizontal = GmSpacing.xl),
+                            modifier = Modifier.weight(col.weight).padding(horizontal = GmSpacing.rowHorizontal),
                         )
                     }
                 }
@@ -155,7 +193,7 @@ fun <T> GmTable(
                     key(key(item)) {
                         Row(
                             Modifier.fillMaxWidth().then(if (onRowClick != null) Modifier.clickable { onRowClick(item) } else Modifier)
-                                .padding(vertical = GmSpacing.md),
+                                .padding(vertical = GmSpacing.rowVertical),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             columns.forEach { col ->
@@ -168,7 +206,7 @@ fun <T> GmTable(
                                     },
                                     color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     textAlign = if (col.align == CellAlign.End) TextAlign.End else TextAlign.Start,
-                                    modifier = Modifier.weight(col.weight).padding(horizontal = GmSpacing.xl),
+                                    modifier = Modifier.weight(col.weight).padding(horizontal = GmSpacing.rowHorizontal),
                                 )
                             }
                         }

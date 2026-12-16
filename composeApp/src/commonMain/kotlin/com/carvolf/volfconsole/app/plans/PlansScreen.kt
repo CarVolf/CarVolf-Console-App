@@ -1,5 +1,7 @@
 package com.carvolf.volfconsole.app.plans
 
+import com.carvolf.volfconsole.app.ghostm.components.LocalGmBottomBarClearance
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,7 +83,7 @@ fun PlansScreen(viewModel: PlansViewModel = koinViewModel()) {
 @Composable
 private fun PlanList(data: PlansOverview) {
     if (data.plans.isEmpty()) return GmEmptyState("No plans yet. Create them in the console on the web.", icon = GmIcons.Package)
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
         item(key = "totals") {
             val t = data.totals
             GmStatGrid(Modifier.padding(vertical = GmSpacing.md), content = listOf(
@@ -127,7 +129,7 @@ private fun limit(value: Int?) = value?.let(::formatNumber) ?: "Unlimited"
 @Composable
 private fun AddonList(addons: List<AddonItem>) {
     if (addons.isEmpty()) return GmEmptyState("No add-ons yet. Create them in the console on the web.", icon = GmIcons.Package)
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
         items(addons, key = { it.id }) { a ->
             GmListRow(
                 title = a.name,

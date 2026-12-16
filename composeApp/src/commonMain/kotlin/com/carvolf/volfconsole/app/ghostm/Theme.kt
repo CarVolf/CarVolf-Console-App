@@ -39,8 +39,9 @@ fun GhostMTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -
 
 /**
  * The garage's own brand colour ([brandColor], "#RRGGBB" from GET /api/v1/me → garage.brandColor) in place of CarVolf
- * blue for everything inside: primary buttons, the selected tab, links and focus. Status, chart and surface colours
- * don't change. Null or malformed keeps the default. Use inside [GhostMTheme]; it follows its light or dark mode.
+ * blue for everything inside: primary buttons, the selected tab and side-menu item, links and focus. Status, chart
+ * and surface colours don't change. Null or malformed keeps the default. Use inside [GhostMTheme]; it follows its
+ * light or dark mode.
  */
 @Composable
 fun GmBrandTheme(brandColor: String?, content: @Composable () -> Unit) {
@@ -51,9 +52,13 @@ fun GmBrandTheme(brandColor: String?, content: @Composable () -> Unit) {
     }
 }
 
-/** These colours with the primary family built from [brandColor]; the same instance when there is none. */
+/**
+ * These colours with the primary family built from [brandColor]; the same instance when there is none. The side
+ * menu is matte in both themes, so its current item takes the light-theme shade, as the blue does.
+ */
 internal fun GmColors.withBrand(brandColor: String?): GmColors {
     val s = BrandColor.shades(brandColor, dark = isDark) ?: return this
+    val onMatte = BrandColor.shades(brandColor, dark = false) ?: s
     return copy(
         primary = Color(s.primary),
         primaryHover = Color(s.primaryHover),
@@ -62,6 +67,8 @@ internal fun GmColors.withBrand(brandColor: String?): GmColors {
         onPrimary = Color(s.onPrimary),
         focusRing = Color(s.focusRing),
         textLink = Color(s.textLink),
+        sidebarActive = Color(onMatte.primary),
+        onSidebarActive = Color(onMatte.onPrimary),
     )
 }
 
