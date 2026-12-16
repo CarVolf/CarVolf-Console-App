@@ -127,7 +127,7 @@ Z-order needs no tokens in Compose: dialogs, sheets, menus and toasts are window
 | `GmFieldGroup` | `.cn-field-group` | fields 20dp apart |
 | `GmTabs` | `.cn-tabs-*` | `style` Underline (sections) or Segmented (views of one list), `GmTab(label, count)` |
 | `GmTopBar` | page header | `title`, `onBack`, `subtitle`, `monoTitle`, `divider`, `actions` |
-| `GmBottomNav` | — (web uses a sidebar) | `GmNavItem(label, icon)` |
+| `GmBottomNav` | — (web uses a sidebar) | `GmNavItem(label, icon)`. Floating pill bar; the current tab's icon rises into a circle wrapped by a notch in the bar, which slides to the picked tab (design: Navigation Bar.svg). Its round ends are the one exception to "nothing fully rounded" |
 | `GmMenu`, `GmMenuItem`, `GmOverflowMenu` | `.cn-dropdown-menu-*` | `destructive` items, icons |
 | `GmFilterChip` | FilterChips | `selected`, `count` |
 | `GmCard` | `.cn-card` | `title`, `description`, `headerAction`, `footer`, `compact`, `onClick`, `contentPadding` |

@@ -1,6 +1,21 @@
 package com.carvolf.volfconsole.app.ghostm.components
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.sqrt
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -181,30 +196,97 @@ fun GmTopBar(
 
 data class GmNavItem(val label: String, val icon: ImageVector)
 
-/** Bottom navigation for the app's top-level sections (two to five). The current one is blue. */
+/*
+ * Bottom navigation (design: Navigation Bar.svg): a floating pill bar on the surface colour. The current tab's
+ * icon rises into a circle above the bar, which a notch in the bar's top edge wraps with a small gap; the
+ * circle slides to the tab you pick. Labels stay in the bar, the current one blue, the rest muted.
+ * The ends are fully round because the design is; the rest of GhostM keeps its small radii.
+ */
+
+private val NavBarHeight = 64.dp
+private val NavBubble = 52.dp
+private val NavBubbleGap = 4.dp
+private val NavShoulder = 10.dp
+/** How far the circle rises above the bar's top edge. */
+private val NavRise = NavBubble / 2
+
+/** Bottom navigation for the app's top-level sections (two to five). The current one is blue, raised in a circle. */
 @Composable
 fun GmBottomNav(items: List<GmNavItem>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val colors = GmTheme.colors
-    Column(modifier.fillMaxWidth().background(colors.surface)) {
-        Box(Modifier.fillMaxWidth().height(GmStroke.hairline).background(colors.border))
-        Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(64.dp).selectableGroup()) {
+    val position by animateFloatAsState(selectedIndex.toFloat(), tween(GmMotion.medium, easing = GmMotion.easeOut))
+    BoxWithConstraints(
+        modifier.fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(start = GmSpacing.sm, end = GmSpacing.sm, bottom = GmSpacing.sm)
+            .height(NavBarHeight + NavRise),
+    ) {
+        val slot = maxWidth / items.size.coerceAtLeast(1)
+        val center = slot * (position + 0.5f)
+        val shape = NotchedBarShape(center, NavBubble / 2 + NavBubbleGap, NavShoulder)
+        Box(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().height(NavBarHeight)
+                .shadow(6.dp, shape)
+                .background(colors.surface, shape)
+                .border(GmStroke.hairline, colors.border, shape),
+        )
+        // The current tab's icon in its circle, centred on the notch.
+        val current = items.getOrNull(selectedIndex)
+        if (current != null) {
+            Box(
+                Modifier.offset(x = center - NavBubble / 2)
+                    .size(NavBubble)
+                    .shadow(4.dp, CircleShape)
+                    .background(colors.surface, CircleShape)
+                    .border(GmStroke.hairline, colors.border, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(current.icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(GmIconSize.lg)) }
+        }
+        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(NavBarHeight).selectableGroup()) {
             items.forEachIndexed { index, item ->
                 val selected = index == selectedIndex
-                val tint = if (selected) colors.primary else colors.textMuted
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().selectable(selected, role = Role.Tab, onClick = { onSelect(index) }),
+                    Modifier.weight(1f).fillMaxHeight().selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
+                        .padding(bottom = GmSpacing.sm),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.Bottom,
                 ) {
-                    Box(
-                        Modifier.size(width = 48.dp, height = 28.dp)
-                            .then(if (selected) Modifier.background(colors.primarySubtle, GmRadius.controlShape) else Modifier),
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(GmIconSize.md)) }
+                    // The current icon is up in the circle; keep its room so every label sits on one line.
+                    Box(Modifier.size(GmIconSize.lg), contentAlignment = Alignment.Center) {
+                        if (!selected) Icon(item.icon, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(GmIconSize.lg))
+                    }
                     Spacer(Modifier.height(GmSpacing.xs))
-                    Text(item.label, style = GmType.labelSmall, color = tint)
+                    Text(item.label, style = GmType.labelSmall, color = if (selected) colors.primary else colors.textMuted, maxLines = 1)
                 }
             }
         }
+    }
+}
+
+/**
+ * A pill with a round notch in its top edge, centred at [notchCenter] from the left: the notch has radius
+ * [notchRadius] around a point on the top edge, joined to the edge by round shoulders of radius [shoulder].
+ */
+private class NotchedBarShape(private val notchCenter: Dp, private val notchRadius: Dp, private val shoulder: Dp) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
+        val r = size.height / 2
+        val cx = notchCenter.toPx()
+        val d = notchRadius.toPx()
+        val f = shoulder.toPx()
+        // Shoulder circles sit f below the top edge, touching the notch circle: d + f from its centre.
+        val dx = sqrt((d + f) * (d + f) - f * f)
+        val touch = f * d / (d + f) // depth where each shoulder meets the notch
+        val pill = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r))) }
+        // What the notch takes away: the space between the shoulders down to where they meet the notch, and the notch.
+        // Cutting it out of the pill (not tracing one outline) keeps the ends round when the notch sits at an end.
+        val between = Path().apply { addRect(Rect(cx - dx, -size.height, cx + dx, touch)) }
+        val shoulders = Path().apply {
+            addOval(Rect(cx - dx - f, 0f, cx - dx + f, 2 * f))
+            addOval(Rect(cx + dx - f, 0f, cx + dx + f, 2 * f))
+        }
+        val notch = Path().apply { addOval(Rect(cx - d, -d, cx + d, d)) }
+        val cut = Path.combine(PathOperation.Union, Path.combine(PathOperation.Difference, between, shoulders), notch)
+        val path = Path.combine(PathOperation.Difference, pill, cut)
+        Outline.Generic(path)
     }
 }
