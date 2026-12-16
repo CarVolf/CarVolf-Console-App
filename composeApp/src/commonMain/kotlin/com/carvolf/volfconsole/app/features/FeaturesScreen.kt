@@ -1,5 +1,7 @@
 package com.carvolf.volfconsole.app.features
 
+import com.carvolf.volfconsole.app.ghostm.components.LocalGmBottomBarClearance
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -96,7 +98,7 @@ fun FeaturesScreen(onBack: () -> Unit, viewModel: FeaturesViewModel = koinViewMo
     GmPage(toasts = toasts, topBar = { GmTopBar("Features", onBack = onBack) }) { padding ->
         LoadedView(viewModel.data, state, Modifier.padding(padding)) { data ->
             if (data.modules.isEmpty()) return@LoadedView GmEmptyState("No switchable features.", icon = GmIcons.Settings)
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page)) {
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
                 item(key = "note") {
                     GmAlert("Each garage gets its plan's features. A change here applies to every garage; to change one garage, open it from Garages.", Modifier.padding(vertical = GmSpacing.md))
                 }
@@ -154,7 +156,7 @@ fun GarageFeaturesScreen(id: String, onBack: () -> Unit, viewModel: GarageFeatur
     val close = { open = null; error = null }
     GmPage(toasts = toasts, topBar = { GmTopBar("Features", onBack = onBack, subtitle = ready?.garage?.name) }) { padding ->
         LoadedView(viewModel.data, state, Modifier.padding(padding)) { data ->
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page)) {
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
                 item(key = "plan") {
                     GmAlert(data.plan?.let { "On the ${it.name} plan. A switch here changes this garage only." } ?: "No plan: only the features CarVolf switched on apply.", Modifier.padding(vertical = GmSpacing.md))
                 }

@@ -1,5 +1,7 @@
 package com.carvolf.volfconsole.app.master
 
+import com.carvolf.volfconsole.app.ghostm.components.LocalGmBottomBarClearance
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +20,7 @@ import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
 @Composable
 fun MasterScreen(areas: List<String>?, onOpen: (MasterList) -> Unit) {
     val groups = MasterList.entries.filter { it.openTo(areas) }.groupBy { it.group }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
         groups.forEach { (group, lists) ->
             item(key = group) {
                 GmCard(Modifier.fillMaxWidth().padding(top = GmSpacing.md), title = group, contentPadding = false) {

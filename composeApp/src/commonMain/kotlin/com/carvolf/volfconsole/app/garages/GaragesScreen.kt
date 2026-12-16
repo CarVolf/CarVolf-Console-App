@@ -1,5 +1,7 @@
 package com.carvolf.volfconsole.app.garages
 
+import com.carvolf.volfconsole.app.ghostm.components.LocalGmBottomBarClearance
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,7 +105,7 @@ private fun GarageList(state: GaragesState, onOpen: (String) -> Unit, onLoadMore
     LaunchedEffect(nearEnd) { if (nearEnd) onLoadMore() }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), state = list) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), state = list, contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
             state.stats?.let { stats ->
                 item(key = "stats") {
                     GmStatGrid(Modifier.padding(vertical = GmSpacing.md), content = listOf(

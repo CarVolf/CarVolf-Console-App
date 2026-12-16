@@ -1,5 +1,7 @@
 package com.carvolf.volfconsole.app.master
 
+import com.carvolf.volfconsole.app.ghostm.components.LocalGmBottomBarClearance
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -174,7 +176,7 @@ fun ServicesMasterScreen(onBack: () -> Unit, viewModel: ServicesMasterViewModel 
             if (data.categories.isEmpty() && data.facilities.isEmpty()) {
                 GmEmptyState("No service categories or facilities yet. Add them in the console on the web.", icon = MasterList.Services.icon)
             } else {
-                LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page)) {
+                LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
                     listOf("Service Categories" to data.categories, "Facilities" to data.facilities).filter { it.second.isNotEmpty() }.forEach { (title, rows) ->
                         item(key = title) {
                             GmCard(Modifier.fillMaxWidth().padding(top = GmSpacing.md), title = title, contentPadding = false) {
