@@ -77,7 +77,7 @@ fun GmPlate(registration: String, modifier: Modifier = Modifier, large: Boolean 
     val colors = GmTheme.colors
     Box(
         modifier.background(colors.plateBackground, GmRadius.xsShape).border(GmStroke.default, colors.plateBorder, GmRadius.xsShape)
-            .padding(horizontal = if (large) GmSpacing.sm else GmSpacing.inline, vertical = GmSpacing.xxs),
+            .padding(horizontal = GmSpacing.sm, vertical = GmSpacing.sm),
     ) {
         Text(
             registration,
@@ -138,7 +138,7 @@ fun GmFilterChip(label: String, selected: Boolean, onClick: () -> Unit, modifier
             Modifier.height(GmControlSize.sm)
                 .background(if (selected) colors.infoSubtle else colors.surface, GmRadius.controlShape)
                 .border(GmStroke.default, if (selected) colors.primary else colors.borderStrong, GmRadius.controlShape)
-                .padding(horizontal = GmSpacing.md),
+                .padding(horizontal = GmSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(GmSpacing.inline),
         ) {
@@ -207,10 +207,10 @@ fun GmTimeline(entries: List<GmTimelineEntry>, modifier: Modifier = Modifier) {
             Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(GmSpacing.md)) {
                 androidx.compose.foundation.layout.Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.padding(top = 6.dp).size(8.dp).background(colors.tone(entry.tone).color, GmRadius.xsShape))
-                    if (!last) Box(Modifier.padding(top = GmSpacing.xs).width(GmStroke.default).weight(1f).background(colors.border))
+                    if (!last) Box(Modifier.padding(top = GmSpacing.sm).width(GmStroke.default).weight(1f).background(colors.border))
                 }
                 androidx.compose.foundation.layout.Column(
-                    Modifier.weight(1f).padding(bottom = if (last) 0.dp else GmSpacing.lg),
+                    Modifier.weight(1f).padding(bottom = if (last) 0.dp else GmSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(entry.title, style = GmType.label, color = colors.textPrimary)

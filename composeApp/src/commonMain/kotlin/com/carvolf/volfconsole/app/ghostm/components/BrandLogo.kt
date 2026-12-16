@@ -37,10 +37,12 @@ import kotlin.math.roundToInt
  * Console only: the brand file's GARAGE lettering is replaced by [LETTERING], set in SJ Pro where GARAGE
  * sat (same ink, cap height, baseline and right edge). There is no Console logo file yet; when design
  * exports one, regenerate LogoVector.kt from it and drop the text here.
+ *
+ * [onDark] draws the white ink: on a dark theme by default, and always on the matte side menu.
  */
 @Composable
-fun BrandLogo(modifier: Modifier = Modifier) {
-    val ink = if (GmTheme.colors.isDark) LOGO_INK_LIGHT else LOGO_INK_DARK
+fun BrandLogo(modifier: Modifier = Modifier, onDark: Boolean = GmTheme.colors.isDark) {
+    val ink = if (onDark) LOGO_INK_LIGHT else LOGO_INK_DARK
     val logo = remember(ink) { carVolfLogo(ink = ink, withLettering = false) }
     BoxWithConstraints(modifier.aspectRatio(LOGO_ASPECT).clearAndSetSemantics { contentDescription = "CarVolf Console" }) {
         val unit = maxWidth / LOGO_VIEWPORT_WIDTH // one logo unit, in dp

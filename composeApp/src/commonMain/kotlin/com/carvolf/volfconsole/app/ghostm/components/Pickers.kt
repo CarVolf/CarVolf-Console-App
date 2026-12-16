@@ -19,6 +19,13 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import com.carvolf.volfconsole.app.ghostm.tokens.GmLayout
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -173,8 +180,10 @@ private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Au
 internal fun formatPickerDate(date: LocalDate) = "${date.day} ${MONTHS[date.month.ordinal]} ${date.year}"
 
 /*
- * Menus, as Ghost-UI's .cn-dropdown-menu-content: elevated surface, 1px ring, 6dp corners, a soft shadow,
- * 8dp padding inside the list; items 6dp-cornered with an optional icon; destructive items in red.
+ * Menus, as Ghost-UI's .cn-dropdown-menu-content with Material 3's measures: elevated surface, 1px ring, 6dp
+ * corners, a soft shadow, 200–280dp wide, 4dp below what opened it; 48dp items with 12dp at the sides and an
+ * optional icon; destructive items in red. Group items with [GmMenuDivider]; a menu about one thing (the
+ * account) can start with a [GmMenuHeader].
  */
 
 @Composable
@@ -183,7 +192,8 @@ fun GmMenu(expanded: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifi
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        modifier = modifier.padding(horizontal = GmSpacing.sm),
+        modifier = modifier.widthIn(min = GmLayout.menuMinWidth, max = GmLayout.menuMaxWidth),
+        offset = DpOffset(0.dp, GmSpacing.xs),
         shape = GmRadius.controlShape,
         containerColor = colors.surfaceElevated,
         shadowElevation = GmElevation.overlay,
@@ -216,6 +226,26 @@ fun GmMenuItem(
         contentPadding = PaddingValues(horizontal = GmSpacing.md),
         modifier = Modifier.clip(GmRadius.controlShape),
     )
+}
+
+/** A line between groups of menu items, with 8dp above and below. */
+@Composable
+fun GmMenuDivider() {
+    GmDivider(Modifier.padding(vertical = GmSpacing.sm))
+}
+
+/** What a menu is about (the signed-in person: name, role), above its items. Not an item: it can't be tapped. */
+@Composable
+fun GmMenuHeader(title: String, subtitle: String? = null) {
+    val colors = GmTheme.colors
+    Column(
+        Modifier.fillMaxWidth().padding(start = GmSpacing.md, end = GmSpacing.md, top = GmSpacing.sm, bottom = GmSpacing.xs)
+            .semantics(mergeDescendants = true) { heading() },
+        verticalArrangement = Arrangement.spacedBy(GmSpacing.xxs),
+    ) {
+        Text(title, style = GmType.label, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (subtitle != null) Text(subtitle, style = GmType.bodySmall, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 /** Overflow menu: a ⋮ button that opens [GmMenu]. Use for row and toolbar actions beyond the first one. */

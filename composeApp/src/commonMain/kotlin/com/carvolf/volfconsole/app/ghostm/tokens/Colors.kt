@@ -72,6 +72,18 @@ data class GmColors(
     val chart5: Color,
     val chartMuted: Color,
 
+    // Side menu (GmAppBar, GmNavDrawer): matte black in both themes, carrying the white wordmark, as the web's
+    // sidebar (globals.css `--sidebar-*`). The current item is the brand blue in both themes.
+    val sidebar: Color,
+    val sidebarHover: Color,
+    val sidebarText: Color, // item labels
+    val sidebarTextStrong: Color, // garage name, hovered/pressed labels
+    val sidebarLabel: Color, // group headings
+    val sidebarIcon: Color,
+    val sidebarDivider: Color,
+    val sidebarActive: Color,
+    val onSidebarActive: Color,
+
     val isDark: Boolean,
 )
 
@@ -95,6 +107,9 @@ val LightColors = GmColors(
     plateBackground = Color(0xFFFFFFFF), plateText = Color(0xFF09090B), plateBorder = Color(0xFF09090B),
     chart1 = Color(0xFF1C70D4), chart2 = Color(0xFF00A965), chart3 = Color(0xFFD1A04A), chart4 = Color(0xFFFF1619),
     chart5 = Color(0xFF808089), chartMuted = GmPalette.blue200,
+    sidebar = Color(0xFF363636), sidebarHover = Color(0xFF424242),
+    sidebarText = Color(0xFFC3CBD6), sidebarTextStrong = Color(0xFFF6F8F9), sidebarLabel = Color(0xFFA6B3C2),
+    sidebarIcon = Color(0xFF8D9EB2), sidebarDivider = Color(0x408D9EB2), sidebarActive = GmPalette.blue500, onSidebarActive = Color(0xFFFFFFFF),
     isDark = false,
 )
 
@@ -119,6 +134,9 @@ val DarkColors = GmColors(
     plateBackground = Color(0xFFFFFFFF), plateText = Color(0xFF09090B), plateBorder = Color(0xFF09090B),
     chart1 = Color(0xFF4C93EA), chart2 = Color(0xFF2CC98A), chart3 = Color(0xFFE0B466), chart4 = Color(0xFFFF4A4D),
     chart5 = Color(0xFFA1A1AA), chartMuted = GmPalette.blue800,
+    sidebar = Color(0xFF1A1A1A), sidebarHover = Color(0xFF2A2A2A),
+    sidebarText = Color(0xFFC3CBD6), sidebarTextStrong = Color(0xFFF6F8F9), sidebarLabel = Color(0xFFA6B3C2),
+    sidebarIcon = Color(0xFF8D9EB2), sidebarDivider = Color(0x408D9EB2), sidebarActive = GmPalette.blue500, onSidebarActive = Color(0xFFFFFFFF),
     isDark = true,
 )
 
