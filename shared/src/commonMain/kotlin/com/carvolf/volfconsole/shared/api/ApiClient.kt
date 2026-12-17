@@ -219,6 +219,24 @@ class ApiClient(
     private fun partsPath(kind: String, id: String?) =
         "$BASE/master/parts/$kind" + (id?.let { "/${it.encodeURLPathPart()}" } ?: "")
 
+    /** Add a plan ([id] null) or edit one. Super Admin only; the server refuses anyone else (403). */
+    suspend fun savePlan(id: String?, input: PlanInput): String =
+        write(plansPath(id), input, if (id == null) HttpMethod.Post else HttpMethod.Put)
+
+    /** Refused (409) while garages are on it; one they used before is archived. Super Admin only. */
+    suspend fun deletePlan(id: String): String = write<JsonElement>(plansPath(id), null, HttpMethod.Delete)
+
+    /** Add an add-on ([id] null) or edit one. Super Admin only. */
+    suspend fun saveAddon(id: String?, input: AddonInput): String =
+        write(addonsPath(id), input, if (id == null) HttpMethod.Post else HttpMethod.Put)
+
+    /** Refused (409) once garages have bought it: mark it inactive instead. Super Admin only. */
+    suspend fun deleteAddon(id: String): String = write<JsonElement>(addonsPath(id), null, HttpMethod.Delete)
+
+    private fun plansPath(id: String?) = "$BASE/plans" + (id?.let { "/${it.encodeURLPathPart()}" } ?: "")
+
+    private fun addonsPath(id: String?) = "$BASE/plans/addons" + (id?.let { "/${it.encodeURLPathPart()}" } ?: "")
+
     /** Switch modules for every garage. Sends allGarages: true, which the server requires for this. */
     suspend fun changeEveryGaragesFeatures(change: FeatureChange): String =
         write("$BASE/features", AllGaragesFeatureChange(allGarages = true, change.moduleKeys, change.target, change.reason))

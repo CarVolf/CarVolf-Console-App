@@ -3,6 +3,8 @@ package com.carvolf.volfconsole.app.ghostm.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -169,6 +171,7 @@ fun GmListSkeleton(rows: Int = 6, modifier: Modifier = Modifier) {
 /**
  * A dialog (.cn-dialog-content): elevated surface, 16dp corners, 1px ring, title and description, and a
  * muted footer holding the buttons with the main one last. Max 480dp wide; full width less 32dp on phones.
+ * A body taller than the screen scrolls; the footer stays in view.
  */
 @Composable
 fun GmDialog(
@@ -189,7 +192,11 @@ fun GmDialog(
             shadowElevation = GmElevation.modal,
         ) {
             Column {
-                Column(Modifier.padding(GmSpacing.dialog), verticalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
+                // A long form scrolls between the title and the buttons, which stay in view.
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(GmSpacing.dialog),
+                    verticalArrangement = Arrangement.spacedBy(GmSpacing.sm),
+                ) {
                     Text(title, style = GmType.h4, color = colors.textPrimary, modifier = Modifier.semantics { heading() })
                     if (description != null) Text(description, style = GmType.body, color = colors.textMuted)
                     if (content != null) Column(Modifier.padding(top = GmSpacing.sm), verticalArrangement = Arrangement.spacedBy(GmSpacing.field), content = content)
