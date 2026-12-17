@@ -1,6 +1,6 @@
 <resources>
-    <!-- Launcher icon background, from CarVolf-App-Icon.svg. -->
-    <color name="launcher_background">#F6F8F9</color>
+    <!-- Launcher icon background: the circle of the Console app icon (Console_Icon.svg). -->
+    <color name="launcher_background">#202020</color>
     <!-- Splash: matches the app background (ui/Theme.kt) so the hand-off to the first screen is seamless. -->
     <color name="splash_background">#F6F8F9</color>
     <color name="splash_ink">#202020</color>
