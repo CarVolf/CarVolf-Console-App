@@ -12,6 +12,8 @@ import com.carvolf.volfconsole.app.ghostm.tokens.LOGO_ASPECT
 import com.carvolf.volfconsole.app.ghostm.tokens.LOGO_INK_DARK
 import com.carvolf.volfconsole.app.ghostm.tokens.LOGO_INK_LIGHT
 import com.carvolf.volfconsole.app.ghostm.tokens.carVolfLogo
+import com.carvolf.volfconsole.app.ghostm.tokens.consoleBadge
+import com.carvolf.volfconsole.app.ghostm.tokens.GmControlSize
 
 /**
  * The only way to show the CarVolf Console wordmark (the same artwork as the splash). The lettering
@@ -29,4 +31,15 @@ fun BrandLogo(modifier: Modifier = Modifier, onDark: Boolean = GmTheme.colors.is
         contentDescription = null,
         modifier = modifier.aspectRatio(LOGO_ASPECT).clearAndSetSemantics { contentDescription = "CarVolf Console" },
     )
+}
+
+/**
+ * The round CarVolf Console badge (the app icon: wolf, CarVolf wordmark and CONSOLE on its own dark circle). The only
+ * way to show it; it keeps its colours in light and dark. Square: give it a size, at least [GmControlSize.md] (40dp)
+ * so CONSOLE stays legible. Used at the right of the console's top bar.
+ */
+@Composable
+fun BrandBadge(modifier: Modifier = Modifier) {
+    val badge = remember { consoleBadge() }
+    Image(badge, contentDescription = "CarVolf Console", modifier = modifier.aspectRatio(1f))
 }

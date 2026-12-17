@@ -42,6 +42,7 @@ import com.carvolf.volfconsole.app.ghostm.GmTheme
 import com.carvolf.volfconsole.app.ghostm.withBrand
 import com.carvolf.volfconsole.app.ghostm.components.AvatarSize
 import com.carvolf.volfconsole.app.ghostm.components.BrandLogo
+import com.carvolf.volfconsole.app.ghostm.components.BrandBadge
 import com.carvolf.volfconsole.app.ghostm.components.ButtonSize
 import com.carvolf.volfconsole.app.ghostm.components.ButtonVariant
 import com.carvolf.volfconsole.app.ghostm.components.CellAlign
@@ -159,7 +160,10 @@ fun GhostMScreen(onBack: () -> Unit) {
 @Composable
 private fun Foundations() {
     val c = GmTheme.colors
-    GmSection("Brand") { BrandLogo(Modifier.width(176.dp)) }
+    GmSection("Brand") {
+        BrandLogo(Modifier.width(176.dp))
+        BrandBadge(Modifier.size(GmControlSize.lg))
+    }
 
     GmSection("Colour", description = "From packages/design-tokens/colors.css. Blue marks one thing per screen.") {
         Swatches("Brand", c.primary to "primary", c.primaryHover to "primaryHover", c.primaryActive to "primaryActive", c.primarySubtle to "primarySubtle")
