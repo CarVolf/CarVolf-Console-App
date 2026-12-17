@@ -19,7 +19,7 @@ Everything lives in `composeApp/src/commonMain/.../app/ghostm` and is shared by 
 | `tokens/Typography.kt` | `GmType` scale |
 | `tokens/Dimens.kt` | `GmSpacing`, `GmRadius`, `GmStroke`, `GmControlSize`, `GmIconSize`, `GmElevation`, `GmMotion`, `GmLayout` |
 | `tokens/BadgeVector.kt` | The round Console badge (generated from the app icon SVG; regenerate, never hand-edit) |
-| `tokens/LogoVector.kt` | The wordmark (generated from the web's SVG; regenerate, never hand-edit). `BrandLogo` hides its GARAGE lettering and sets CONSOLE in SJ Pro until design exports a Console logo file |
+| `tokens/LogoVector.kt` | The CarVolf Console wordmark (generated from design's `Splash_Console.svg`, the same artwork as the Android splash; regenerate, never hand-edit) |
 | `Theme.kt` | `GhostMTheme`, `GmTheme.colors`; derives the Material 3 theme from the tokens |
 | `Icons.kt` | `GmIcons` (Lucide paths) |
 | `components/` | The `Gm*` components |
