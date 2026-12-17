@@ -88,7 +88,6 @@ class AdminWriteApiTest {
         }
         val row = client(engine).searchAdmins(AdminSearch()).items.single()
         assertNull(row.platformRoleId)
-        assertFalse(row.twoFactorEnabled)
         assertFalse(row.isSelf)
     }
 }

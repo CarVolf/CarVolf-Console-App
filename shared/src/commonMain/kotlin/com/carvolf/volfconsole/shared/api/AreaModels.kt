@@ -153,8 +153,6 @@ data class AdminRow(
     val createdAt: String,
     /** The console role an Admin's areas follow; null when ticked one by one. Older servers leave it out. */
     val platformRoleId: String? = null,
-    /** Two-step sign-in is set up, so a Super Admin can reset it. */
-    val twoFactorEnabled: Boolean = false,
     /** The signed-in admin's own row: their role and access can't change here. */
     val isSelf: Boolean = false,
 )

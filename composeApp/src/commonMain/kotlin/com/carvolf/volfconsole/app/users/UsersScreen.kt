@@ -225,9 +225,8 @@ private fun AdminListRow(a: AdminRow, manage: ((UserAction) -> Unit)?) {
                     } else {
                         GmMenuItem("Disable Access", destructive = true, leadingIcon = GmIcons.Lock, onClick = { close(); m(UserAction.Disable(a)) })
                     }
-                    if (a.twoFactorEnabled) {
-                        GmMenuItem("Reset Two-Step Sign-In", destructive = true, leadingIcon = GmIcons.Shield, onClick = { close(); m(UserAction.ResetTwoFactor(a)) })
-                    }
+                    // The search doesn't say who has two-step set up; the server refuses a reset for someone who hasn't.
+                    GmMenuItem("Reset Two-Step Sign-In", destructive = true, leadingIcon = GmIcons.Shield, onClick = { close(); m(UserAction.ResetTwoFactor(a)) })
                 }
             }
         },
