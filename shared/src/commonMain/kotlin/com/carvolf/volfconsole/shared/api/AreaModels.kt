@@ -21,10 +21,50 @@ data class PlanItem(
     val isPublic: Boolean = true,
     val isActive: Boolean = true,
     val liveGarages: Int = 0,
+    /** For the edit form. Older servers leave these out. */
+    val sortOrder: Int = 0,
+    /** Garages have used the plan, so its code can't change. */
+    val everUsed: Boolean = false,
+    /** The add-ons the plan offers; null from an older server, and then an edit leaves them as they are. */
+    val addonIds: List<String>? = null,
 )
 
 @Serializable
 data class AddonItem(val id: String, val code: String, val name: String, val unit: String, val price: Long, val isActive: Boolean = true, val garages: Int = 0)
+
+/**
+ * A plan to create or save (POST /plans, PUT /plans/{id}), as the web's plan form sends it: prices in rupees and limits
+ * as text, "" for contact sales (prices) or unlimited (limits); the server's schema parses and checks them. [addonIds]
+ * null keeps a plan's add-ons (a new plan gets every active one).
+ */
+@Serializable
+data class PlanInput(
+    val code: String,
+    val name: String,
+    val description: String,
+    val priceMonthly: String,
+    val priceYearly: String,
+    val maxBranches: String,
+    val maxStaff: String,
+    val maxVehiclesPerMonth: String,
+    val trialDays: String,
+    val sortOrder: String,
+    val isPopular: Boolean,
+    val isPublic: Boolean,
+    val isActive: Boolean,
+    val addonIds: List<String>? = null,
+)
+
+/** An add-on to create or save (POST /plans/addons, PUT /plans/addons/{id}). [price] is rupees as text. */
+@Serializable
+data class AddonInput(val code: String, val name: String, val unit: String, val price: String, val isActive: Boolean)
+
+/** Rupees for a form field from paise, as the web's paiseToInput: "2999", "2999.50", or "" for none. */
+fun paiseToRupeeInput(paise: Long?): String {
+    if (paise == null) return ""
+    if (paise % 100 == 0L) return (paise / 100).toString()
+    return "${paise / 100}.${(paise % 100).toString().padStart(2, '0')}"
+}
 
 @Serializable
 data class SubscriptionTotals(val live: Int = 0, val trialing: Int = 0, val pastDue: Int = 0, val mrr: Long = 0, val unpriced: Int = 0)
