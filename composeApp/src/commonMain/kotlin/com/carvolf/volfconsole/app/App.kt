@@ -221,7 +221,7 @@ private fun Main(areas: List<String>? = null, superAdmin: Boolean = false, start
                     if (demo) SectionScreen(ConsoleSection.Garages) else GaragesScreen(onOpen = { nav.navigate(GarageRoute(it)) })
                 }
                 composable<ApprovalsTab> { if (demo) SectionScreen(ConsoleSection.Approvals) else ApprovalsScreen() }
-                composable<PlansTab> { if (demo) SectionScreen(ConsoleSection.Plans) else PlansScreen() }
+                composable<PlansTab> { if (demo) SectionScreen(ConsoleSection.Plans) else PlansScreen(superAdmin = superAdmin) }
                 composable<MasterTab> {
                     if (demo) SectionScreen(ConsoleSection.Master) else MasterScreen(areas, onOpen = { nav.navigate(MasterRoute(it.name)) })
                 }
