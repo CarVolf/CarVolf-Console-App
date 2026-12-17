@@ -113,7 +113,7 @@ H5 and H6 are not defined: a phone screen has no use for six heading levels, and
 | `GmIconSize` | `xs 14`, `sm 16`, `md 20`, `lg 24`, `xl 40` |
 | `GmElevation` | `none`, `nav 1dp` (the bottom navigation's raised circle, a thin shadow; the bar has none), `overlay 6dp` (menus), `floating 6dp` (FAB), `modal 12dp` (dialogs, sheets) |
 | `GmMotion` | `fast 120ms` (press, colour), `medium 180ms` (tabs, switch), `slow 200ms` (overlays, sliding highlight), `chart 900ms` (bars grow in, `chartDelay 80` + `chartStagger 60` per bar); easings `easeOut` (standard), `easeExit`, `easeEmphasized` |
-| `GmLayout` | `compact 600dp`, `expanded 840dp`, `contentMaxWidth 840`, `formMaxWidth 560`, `dialogMaxWidth 480` |
+| `GmLayout` | `compact 600dp`, `expanded 840dp`, `contentMaxWidth 840`, `formMaxWidth 560`, `dialogMaxWidth 480`, `signInHeroHeight 194` and `signInLogoWidth 152` (the sign-in hero band and its wordmark) |
 
 Z-order needs no tokens in Compose: dialogs, sheets, menus and toasts are windows or popups and always sit above the page.
 
