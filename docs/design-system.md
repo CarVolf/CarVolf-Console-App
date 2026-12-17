@@ -18,6 +18,7 @@ Everything lives in `composeApp/src/commonMain/.../app/ghostm` and is shared by 
 | `tokens/Colors.kt` | `GmColors` (light and dark), status `Tone`s |
 | `tokens/Typography.kt` | `GmType` scale |
 | `tokens/Dimens.kt` | `GmSpacing`, `GmRadius`, `GmStroke`, `GmControlSize`, `GmIconSize`, `GmElevation`, `GmMotion`, `GmLayout` |
+| `tokens/BadgeVector.kt` | The round Console badge (generated from the app icon SVG; regenerate, never hand-edit) |
 | `tokens/LogoVector.kt` | The wordmark (generated from the web's SVG; regenerate, never hand-edit). `BrandLogo` hides its GARAGE lettering and sets CONSOLE in SJ Pro until design exports a Console logo file |
 | `Theme.kt` | `GhostMTheme`, `GmTheme.colors`; derives the Material 3 theme from the tokens |
 | `Icons.kt` | `GmIcons` (Lucide paths) |
@@ -164,6 +165,7 @@ Z-order needs no tokens in Compose: dialogs, sheets, menus and toasts are window
 | `GmToastHost` | `.cn-toast` | through `GmPage(toasts = …)` |
 | `GmPage`, `GmPageColumn`, `GmActionBar` | page layout | top bar, bottom bar, toasts; content capped at 840dp and centred; `drawBehindBottomBar` runs the content on under a see-through bottom bar |
 | `BrandLogo` | `<Logo>` | follows light/dark |
+| `BrandBadge` | app icon | the round CarVolf Console badge (wolf, wordmark, CONSOLE on its own dark circle), from `tokens/BadgeVector.kt`; fixed colours, square, at least 40dp. The right corner of the console top bar |
 
 Example:
 
@@ -201,7 +203,7 @@ The app is designed and checked at 360dp (phone), 600dp (small tablet: the gate 
 - **Tabs:** underline tabs scroll sideways when they don't fit; segmented tabs share the width.
 - **Buttons:** sticky action bars split the width equally; `fullWidth` on phones for a form's main action.
 - **Dialogs and sheets:** dialogs keep a 16dp margin on phones; sheets are full width.
-- **Navigation:** `GmBottomNav` with one tab per console area the admin may open (`ConsoleSection.tabs`) and Account, five at most. Tab pages run behind it (`GmPage(drawBehindBottomBar = true)` in `App.kt`). Screen titles are not drawn (`SHOW_SCREEN_TITLES` in `Navigation.kt`, as in CarVolf BMS); `GmTopBar` still names each screen for screen readers. Screens opened from a tab keep their own Back `GmTopBar`. `GmAppBar` and `GmNavDrawer` (the web's side menu) stay in the library for a later tablet layout.
+- **Navigation:** `GmBottomNav` with one tab per console area the admin may open (`ConsoleSection.tabs`) and Account, five at most. Tab pages run behind it (`GmPage(drawBehindBottomBar = true)` in `App.kt`). Above the tabs, the console's top bar (`ConsoleTopBar` in `App.kt`) shows the tab's name on the left and `BrandBadge` in the right corner. `GmTopBar` draws no titles (`SHOW_SCREEN_TITLES` in `Navigation.kt`, as in CarVolf BMS) but still names each screen for screen readers. Screens opened from a tab keep their own Back `GmTopBar`. `GmAppBar` and `GmNavDrawer` (the web's side menu) stay in the library for a later tablet layout.
 
 ## Accessibility
 

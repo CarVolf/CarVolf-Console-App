@@ -36,7 +36,6 @@ import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
 import com.carvolf.volfconsole.app.ghostm.components.GmNavItem
 import com.carvolf.volfconsole.app.ghostm.components.GmPage
 import com.carvolf.volfconsole.app.ghostm.components.GmSpinner
-import com.carvolf.volfconsole.app.ghostm.components.GmTopBar
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
 import com.carvolf.volfconsole.app.approvals.ApprovalsScreen
 import com.carvolf.volfconsole.app.branding.BrandingScreen
@@ -58,6 +57,24 @@ import com.carvolf.volfconsole.shared.auth.AuthRepository
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import com.carvolf.volfconsole.app.ghostm.GmTheme
+import com.carvolf.volfconsole.app.ghostm.components.BrandBadge
+import com.carvolf.volfconsole.app.ghostm.components.GmDivider
+import com.carvolf.volfconsole.app.ghostm.tokens.GmControlSize
+import com.carvolf.volfconsole.app.ghostm.tokens.GmType
 
 /*
  * One route type per bottom tab ([ConsoleSection.tab]). They must be distinct types: switching tabs pops to the
@@ -182,7 +199,7 @@ private fun Main(areas: List<String>? = null, superAdmin: Boolean = false, start
     GmPage(
         systemBarInsets = false,
         drawBehindBottomBar = true,
-        topBar = { if (current >= 0) GmTopBar(items[current].label) },
+        topBar = { if (current >= 0) ConsoleTopBar(items[current].label) },
         bottomBar = {
             if (current >= 0) GmBottomNav(items, current, onSelect = { index ->
                 nav.navigate(routes[index]) {
@@ -247,3 +264,27 @@ private fun Main(areas: List<String>? = null, superAdmin: Boolean = false, start
         }
     }
 }
+
+/**
+ * The console's top bar above every tab: the tab's name on the left and the round CarVolf Console badge in the right
+ * corner, on the surface colour with a hairline under it. Screens opened from a tab keep their own Back [GmTopBar].
+ */
+@Composable
+private fun ConsoleTopBar(title: String) {
+    val colors = GmTheme.colors
+    Column(Modifier.fillMaxWidth().background(colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+        Row(
+            Modifier.fillMaxWidth().height(GmControlSize.lg + GmSpacing.sm).padding(horizontal = GmSpacing.page),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(GmSpacing.md),
+        ) {
+            Text(
+                title, style = GmType.h3, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            BrandBadge(Modifier.size(GmControlSize.md))
+        }
+        GmDivider()
+    }
+}
+
