@@ -237,6 +237,23 @@ class ApiClient(
 
     private fun addonsPath(id: String?) = "$BASE/plans/addons" + (id?.let { "/${it.encodeURLPathPart()}" } ?: "")
 
+    /** The console roles an Admin's access can follow, for the access form. */
+    suspend fun adminOptions(): AdminOptions = call(AdminOptions.serializer(), authenticated = true) {
+        http.get("$BASE/admins/options") { withSession() }
+    }
+
+    /** Change an admin's role and areas. Super Admin only; nobody changes their own role, one Super Admin must remain. */
+    suspend fun updateAdminAccess(id: String, input: AdminAccessInput): String =
+        write("$BASE/admins/${id.encodeURLPathPart()}", input, HttpMethod.Patch)
+
+    /** "active" or "disabled". Disabling signs them out of the console at once. Super Admin only. */
+    suspend fun setAdminStatus(id: String, status: String): String =
+        write("$BASE/admins/${id.encodeURLPathPart()}/status", AdminStatusChange(status))
+
+    /** Clear someone's two-step sign-in (a lost phone); they set it up again at their next sign-in. Super Admin only. */
+    suspend fun resetAdminTwoFactor(id: String, reason: String): String =
+        write("$BASE/admins/${id.encodeURLPathPart()}/reset-two-factor", TwoFactorReset(reason))
+
     /** Switch modules for every garage. Sends allGarages: true, which the server requires for this. */
     suspend fun changeEveryGaragesFeatures(change: FeatureChange): String =
         write("$BASE/features", AllGaragesFeatureChange(allGarages = true, change.moduleKeys, change.target, change.reason))

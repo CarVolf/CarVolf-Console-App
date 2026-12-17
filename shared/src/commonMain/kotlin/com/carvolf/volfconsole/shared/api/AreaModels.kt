@@ -151,7 +151,33 @@ data class AdminRow(
     val status: String,
     val invitedByName: String? = null,
     val createdAt: String,
+    /** The console role an Admin's areas follow; null when ticked one by one. Older servers leave it out. */
+    val platformRoleId: String? = null,
+    /** The signed-in admin's own row: their role and access can't change here. */
+    val isSelf: Boolean = false,
 )
+
+/**
+ * A change of console access (PATCH /admins/{id}): [role] super_admin or admin; an Admin follows [platformRoleId] (""
+ * for none) or has the [areas] ticked. The person's name and personal details stay as they are.
+ */
+@Serializable
+data class AdminAccessInput(val role: String, val areas: List<String>, val platformRoleId: String)
+
+/** POST /admins/{id}/status: active or disabled. */
+@Serializable
+data class AdminStatusChange(val status: String)
+
+/** POST /admins/{id}/reset-two-factor: why, 5 to 500 characters, logged. */
+@Serializable
+data class TwoFactorReset(val reason: String)
+
+/** A console role (Console Settings → Roles): the areas an Admin on it opens. */
+@Serializable
+data class ConsoleRole(val id: String, val name: String, val areas: List<String> = emptyList())
+
+@Serializable
+data class AdminOptions(val roles: List<ConsoleRole> = emptyList())
 
 @Serializable
 data class AdminStats(val total: Int = 0, val superAdmins: Int = 0, val admins: Int = 0, val invited: Int = 0)

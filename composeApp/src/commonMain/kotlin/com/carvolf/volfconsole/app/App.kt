@@ -230,7 +230,7 @@ private fun Main(areas: List<String>? = null, superAdmin: Boolean = false, start
                     when (val section = ConsoleSection.byName(e.toRoute<SectionRoute>().section)) {
                         null -> Unit
                         ConsoleSection.Features -> if (demo) SectionScreen(section, onBack = back) else FeaturesScreen(onBack = back)
-                        ConsoleSection.Users -> if (demo) SectionScreen(section, onBack = back) else UsersScreen(onBack = back)
+                        ConsoleSection.Users -> if (demo) SectionScreen(section, onBack = back) else UsersScreen(onBack = back, superAdmin = superAdmin)
                         ConsoleSection.Branding -> if (demo) SectionScreen(section, onBack = back) else BrandingScreen(onBack = back)
                         else -> SectionScreen(section, onBack = back)
                     }
