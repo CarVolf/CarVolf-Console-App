@@ -222,8 +222,8 @@ data class GmNavItem(val label: String, val icon: ImageVector)
  * behind it ([GmPage]'s drawBehindBottomBar), so around its corners and notch you see the page. The current
  * tab's icon rises into a circle above the bar, which a notch in the bar's top edge wraps with a small gap;
  * the circle slides to the tab you pick. Only the current tab shows its label, in blue, under the circle; the
- * others show their muted icon alone, centred in the bar. Its shadow is light ([GmElevation.nav], at [NavShadowAlpha]): the hairline does most
- * of the work of setting it off the page.
+ * others show their muted icon alone, centred in the bar. The bar has no shadow: its hairline sets it off the page.
+ * Only the circle casts one, thin ([GmElevation.nav], at [NavShadowAlpha]), to lift it above the bar.
  */
 
 private val NavBarHeight = 64.dp
@@ -232,7 +232,7 @@ private val NavBubbleGap = 4.dp
 private val NavShoulder = 10.dp
 /** How far the circle rises above the bar's top edge. */
 private val NavRise = NavBubble / 2
-/** How dark the bar's and the circle's shadows are at most (Android 9 and later; older ones ignore the colour). */
+/** How dark the circle's shadow is at most (Android 9 and later; older ones ignore the colour). */
 private const val NavShadowAlpha = 0.08f
 
 /**
@@ -258,7 +258,6 @@ fun GmBottomNav(items: List<GmNavItem>, selectedIndex: Int, onSelect: (Int) -> U
         val slot = maxWidth / items.size.coerceAtLeast(1)
         NotchedBar(
             center = { slot * (position.value + 0.5f) },
-            shadow = shadow,
             modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height(NavBarHeight + systemNav),
         )
         // The circle, centred on the notch. Its icon cross-fades from one tab's to the next as it travels.
@@ -318,12 +317,11 @@ fun GmBottomNav(items: List<GmNavItem>, selectedIndex: Int, onSelect: (Int) -> U
 
 /** The bar with its notch at [center]: on its own so the slide redraws only this, not the tabs. */
 @Composable
-private fun NotchedBar(center: () -> Dp, shadow: Color, modifier: Modifier) {
+private fun NotchedBar(center: () -> Dp, modifier: Modifier) {
     val colors = GmTheme.colors
     val shape = NotchedBarShape(center(), NavBubble / 2 + NavBubbleGap, NavShoulder, GmRadius.card)
     Box(
-        modifier.shadow(GmElevation.nav, shape, ambientColor = shadow, spotColor = shadow)
-            .background(colors.surface, shape)
+        modifier.background(colors.surface, shape)
             .border(GmStroke.hairline, colors.border, shape),
     )
 }
