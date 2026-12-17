@@ -45,16 +45,17 @@ Use Android Studio's bundled JDK and the Android SDK:
 ```bash
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
-./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug :composeApp:compileKotlinIosSimulatorArm64
+./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug
 ```
 
-All three must pass before a change is done. Add or update tests in `shared/src/commonTest` for logic changes.
+Both must pass before a change is done; then commit and push. Add or update tests in `shared/src/commonTest` for
+logic changes. **Skip the iOS build** (owner's rule, 17 Dec 2026): don't run `:composeApp:compileKotlinIosSimulatorArm64`
+and don't add the `ios` label to a pull request. iOS isn't shipped yet.
 CI (`.github/workflows/build.yml`) runs the Android tests and debug build (on Linux) on every pull request to `main`
 and every push to `main`. Actions minutes are limited, and macOS minutes cost 10x, so:
 
-- A pull request compiles for iOS only when it has the `ios` label. Add it when the change touches iOS code,
-  Gradle or shared code, then push again: adding the label alone starts no run. Pushes to `main` and hand-started
-  runs always compile for iOS. Without the label, run the iOS compile yourself before calling the change done.
+- A pull request compiles for iOS only when it has the `ios` label, which agents leave off. Pushes to `main` and
+  hand-started runs still compile for iOS, so an iOS break shows up there after merge.
 - Draft pull requests and changes that touch only Markdown, `docs/` or `.claude/` run nothing.
 - The debug APK is uploaded only from `main` and hand-started runs, not from pull requests.
 
