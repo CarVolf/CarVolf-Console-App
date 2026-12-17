@@ -151,6 +151,9 @@ object GmLayout {
     val contentMaxWidth = 840.dp
     /** Forms and sign-in. */
     val formMaxWidth = 560.dp
+    /** The sign-in screen's hero photo band, and the wordmark on it. */
+    val signInHeroHeight = 194.dp
+    val signInLogoWidth = 152.dp
     /** Dialogs. */
     val dialogMaxWidth = 480.dp
     /** Menus: Material 3 keeps them between 112 and 280dp; ours start at 200 so labels never touch the edge. */
