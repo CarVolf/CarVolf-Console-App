@@ -16,21 +16,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.carvolf.volfconsole.app.ghostm.GmIcons
 import com.carvolf.volfconsole.app.ghostm.components.GmCard
 import com.carvolf.volfconsole.app.ghostm.components.GmDivider
 import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
 import com.carvolf.volfconsole.app.ghostm.components.GmFab
+import com.carvolf.volfconsole.app.ghostm.components.GmFabClearance
+import com.carvolf.volfconsole.app.ghostm.components.GmToastHost
 import com.carvolf.volfconsole.app.ghostm.components.GmListRow
 import com.carvolf.volfconsole.app.ghostm.components.GmMenuItem
 import com.carvolf.volfconsole.app.ghostm.components.GmOverflowMenu
-import com.carvolf.volfconsole.app.ghostm.components.GmPage
 import com.carvolf.volfconsole.app.ghostm.components.GmSearchField
 import com.carvolf.volfconsole.app.ghostm.components.GmStatCard
 import com.carvolf.volfconsole.app.ghostm.components.GmStatGrid
 import com.carvolf.volfconsole.app.ghostm.components.GmStatusBadge
-import com.carvolf.volfconsole.app.ghostm.components.GmTopBar
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
 import com.carvolf.volfconsole.app.ui.ActionConfirm
 import com.carvolf.volfconsole.app.ui.ActionError
@@ -47,14 +49,15 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * One master list: search, the area's counts, then the rows. In [MasterList.editable] lists, the FAB opens the form and a
- * row opens it to edit; a Super Admin ([superAdmin]) also gets Delete, behind a confirm. The server checks both again.
+ * One master list, as a tab of [MasterScreen]: search, the area's counts, then the rows. In [MasterList.editable] lists,
+ * the FAB opens the form and a row opens it to edit; a Super Admin ([superAdmin]) also gets Delete, behind a confirm.
+ * The server checks both again.
  */
 @OptIn(FlowPreview::class)
 @Composable
-fun MasterListScreen(
+fun MasterListContent(
     list: MasterList,
-    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     superAdmin: Boolean = false,
     viewModel: MasterListViewModel = koinViewModel(key = "master-${list.name}") { parametersOf(list) },
 ) {
@@ -73,12 +76,9 @@ fun MasterListScreen(
     var error by remember { mutableStateOf<ActionError?>(null) }
     val open = { edit: Edit -> error = null; form = edit; if (list == MasterList.Cities) viewModel.stateOptions.load() }
     val noun = list.noun
-    GmPage(
-        toasts = toasts,
-        topBar = { GmTopBar(list.title, onBack = onBack, subtitle = list.group) },
-        floatingActionButton = { if (list.editable) GmFab("Add $noun", onClick = { open(Edit(null)) }) },
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+    val clearance = LocalGmBottomBarClearance.current
+    Box(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
             GmSearchField(
                 viewModel.query,
                 placeholder = "Search ${list.title.lowercase()}",
@@ -118,6 +118,15 @@ fun MasterListScreen(
                 GmDivider()
             }
         }
+        if (list.editable) {
+            GmFab("Add $noun", onClick = { open(Edit(null)) }, modifier = Modifier.align(Alignment.BottomEnd).padding(GmSpacing.page).padding(bottom = clearance))
+        }
+        // Toasts sit above the FAB, as GmPage places them.
+        GmToastHost(
+            toasts,
+            Modifier.align(Alignment.BottomCenter).padding(GmSpacing.page)
+                .padding(bottom = clearance + if (list.editable) GmFabClearance - GmSpacing.page else GmSpacing.none),
+        )
     }
     form?.let { edit ->
         val close = { form = null }
@@ -164,12 +173,12 @@ internal fun MasterListRow(row: MasterRow, onClick: (() -> Unit)? = null, traili
     )
 }
 
-/** Service categories and branch facilities. */
+/** Service categories and branch facilities, as a tab of [MasterScreen]. Read only: they are added on the web. */
 @Composable
-fun ServicesMasterScreen(onBack: () -> Unit, viewModel: ServicesMasterViewModel = koinViewModel()) {
+fun ServicesMasterContent(modifier: Modifier = Modifier, viewModel: ServicesMasterViewModel = koinViewModel()) {
     val state by viewModel.data.state.collectAsStateWithLifecycle()
-    GmPage(topBar = { GmTopBar(MasterList.Services.title, onBack = onBack, subtitle = MasterList.Services.group) }) { padding ->
-        LoadedView(viewModel.data, state, Modifier.padding(padding)) { data ->
+    Box(modifier.fillMaxSize()) {
+        LoadedView(viewModel.data, state) { data ->
             if (data.categories.isEmpty() && data.facilities.isEmpty()) {
                 GmEmptyState("No service categories or facilities yet. Add them in the console on the web.", icon = MasterList.Services.icon)
             } else {

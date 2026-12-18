@@ -41,8 +41,4 @@ enum class MasterList(val title: String, val description: String, val group: Str
             States -> "State"
             Cities -> "City"
         }
-
-    companion object {
-        fun byName(name: String) = entries.firstOrNull { it.name == name }
-    }
 }

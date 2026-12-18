@@ -36,7 +36,7 @@ fun BrandLogo(modifier: Modifier = Modifier, onDark: Boolean = GmTheme.colors.is
 /**
  * The round CarVolf Console badge (the app icon: wolf, CarVolf wordmark and CONSOLE on its own dark circle). The only
  * way to show it; it keeps its colours in light and dark. Square: give it a size, at least [GmControlSize.md] (40dp)
- * so CONSOLE stays legible. Used at the right of the console's top bar.
+ * so CONSOLE stays legible.
  */
 @Composable
 fun BrandBadge(modifier: Modifier = Modifier) {
