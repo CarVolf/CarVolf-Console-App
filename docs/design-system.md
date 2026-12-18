@@ -32,8 +32,8 @@ Domain mappings that use the system stay outside it: `app/ui/Status.kt` (job and
 1. **Screens use `Gm*` components only.** No `Button`, `OutlinedTextField`, `Card`, `TabRow`, `AlertDialog` or `NavigationBar` from Material in a screen. Material is the engine inside the components; the theme is derived from our tokens so pieces we use directly (pull to refresh, the date picker, bottom sheets) still match.
 2. **No raw values in screens.** Colours come from `GmTheme.colors`, text styles from `GmType`, sizes from `GmSpacing` / `GmRadius` / `GmControlSize` / `GmIconSize`. Margins and padding come from `GmSpacing`'s role tokens (`page`, `section`, `stack`, `card`, `rowHorizontal`, `field`, `sheet`…), which carry Android's Material 3 values for phones (see Spacing below). Use the raw scale (`xs`…`huge`) only for small gaps inside a block. No hex or raw dp padding in a feature file.
 3. **Blue for one thing.** One `Primary` button per screen or section; everything else `Outline` or `Ghost`.
-4. **Borders first.** Cards and bars have hairlines, not shadows. Shadows only on menus, dialogs and sheets.
-5. **Never fully rounded.** Radio buttons and the bottom navigation's raised current-tab circle are the only circles; avatars, badges, switches and chips are 6dp rectangles.
+4. **Borders first.** Cards and bars use hairlines. Menus, dialogs, sheets, floating action buttons and floating navigation also use shadows.
+5. **Never fully rounded.** Radio buttons and the bottom navigation's raised current-tab circle are the only circles. The floating navigation bar has fully rounded ends. Avatars, badges, switches and chips are 6dp rectangles.
 6. **Colour is never the only signal.** Every status badge has a label; every alert has an icon and words.
 7. **Status labels and tones come from `Status.kt`**, which mirrors the web's `status.ts`. Never pick a tone inline.
 8. **Logo only through `BrandLogo`.**
@@ -111,7 +111,7 @@ H5 and H6 are not defined: a phone screen has no use for six heading levels, and
 | `GmControlSize` | `xs 28`, `sm 32`, `md 40`, `lg 48`; every touch target is at least 48dp |
 | `GmCardSize` | `stat 96` | minimum height for consistent stat cards |
 | `GmIconSize` | `xs 14`, `sm 16`, `md 20`, `lg 24`, `xl 40` |
-| `GmElevation` | `none`, `nav 1dp` (the bottom navigation's raised circle, a thin shadow; the bar has none), `overlay 6dp` (menus), `floating 6dp` (FAB), `modal 12dp` (dialogs, sheets) |
+| `GmElevation` | `none`, `nav 4dp` (the bottom navigation's raised circle), `overlay 6dp` (menus), `floating 6dp` (FAB and floating navigation bar), `modal 12dp` (dialogs, sheets) |
 | `GmMotion` | `fast 120ms` (press, colour), `medium 180ms` (tabs, switch), `slow 200ms` (overlays, sliding highlight), `chart 900ms` (bars grow in, `chartDelay 80` + `chartStagger 60` per bar); easings `easeOut` (standard), `easeExit`, `easeEmphasized` |
 | `GmLayout` | `compact 600dp`, `expanded 840dp`, `contentMaxWidth 840`, `formMaxWidth 560`, `dialogMaxWidth 480`, `signInHeroHeight 194` and `signInLogoWidth 152` (the sign-in hero band and its wordmark), `topBarLogoWidth 112` (the wordmark in the console top bar) |
 
@@ -138,7 +138,7 @@ Z-order needs no tokens in Compose: dialogs, sheets, menus and toasts are window
 | `GmAppBar` | phone header in `app-shell.tsx` | not used by the app now (bottom navigation instead). Matte bar: menu button (`onMenu`), white wordmark, `actions` (`GmAppBarButton`); pads for the status bar |
 | `GmNavDrawer` | `mobile-nav.tsx` sheet + `sidebar-nav.tsx` | not used by the app now. Side menu around the content: `state`, `groups: List<GmMenuGroup>` of `GmMenuEntry(key, label, icon)`, `selectedKey`, `onSelect`, `context` (garage · branch), `gesturesEnabled`, `footer`; Back closes it |
 | `GmMenuRow` | `nav-link.tsx` | a 40dp menu row, blue fill when `selected`; for a drawer `footer` |
-| `GmBottomNav` | `bottom-nav.tsx` | `GmNavItem(label, icon)`. The app's top-level navigation (two to five tabs). Full-width bar with 16dp top corners (`GmRadius.card`) and no shadow (its hairline sets it off; only the raised circle casts a thin `GmElevation.nav` shadow, 8% black), flush on the phone's navigation area, which it fills in its own colour. Tab pages run behind it (`GmPage(drawBehindBottomBar = true)`), so it is see-through around its corners and notch; scrolling screens keep `LocalGmBottomBarClearance` clear at their end (`GmPageColumn`, the FAB and toasts do it themselves, sheets reset it to 0). The current tab's icon rises into a circle wrapped by a notch in the bar, which slides to the picked tab, and only the current tab shows its label; the circle moves on a no-bounce spring, its icon cross-fades and the tabs' icons and label fade in step with it (design: Navigation Bar.svg) |
+| `GmBottomNav` | `bottom-nav.tsx` | `GmNavItem(label, icon)`. A floating pill above the system navigation area with two to five tabs. The active icon slides in a raised circle with a matching notch. All labels stay visible, blue for the active tab and muted for the others. Pages draw behind the bar and reserve `LocalGmBottomBarClearance` at the end of scrolling content. |
 | `GmMenu`, `GmMenuItem`, `GmOverflowMenu`, `GmMenuHeader`, `GmMenuDivider` | `.cn-dropdown-menu-*` | Material 3 measures: 200–280dp wide (`GmLayout.menuMinWidth`/`menuMaxWidth`), 4dp below what opened it, 48dp items with 12dp sides; `destructive` items, icons; `GmMenuHeader(title, subtitle)` says what the menu is about (the account menu); `GmMenuDivider` separates groups with 8dp around the line |
 | `GmFilterChip` | FilterChips | `selected`, `count` |
 | `GmCard` | `.cn-card` | `title`, `description`, `headerAction`, `footer`, `compact`, `onClick`, `contentPadding` |
