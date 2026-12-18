@@ -196,13 +196,3 @@ fun ServicesMasterContent(list: MasterList, modifier: Modifier = Modifier, viewM
         }
     }
 }
-
-/** A list the console's API doesn't serve yet ([MasterList.connected] false): where to find it on the web meanwhile. */
-@Composable
-fun NotConnectedMasterContent(list: MasterList) {
-    GmEmptyState(
-        title = "Not Connected Yet",
-        message = "${list.description} This needs the console's mobile API; until then use volfconsole.carvolf.com/admin/master/${list.path}.",
-        icon = list.icon,
-    )
-}
