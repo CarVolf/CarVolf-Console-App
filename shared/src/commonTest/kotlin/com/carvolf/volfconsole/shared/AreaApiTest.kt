@@ -68,6 +68,22 @@ class AreaApiTest {
     }
 
     @Test
+    fun servicesAreSearchedLikeTheOtherMasterLists() = runTest {
+        val engine = MockEngine { request ->
+            assertEquals(HttpMethod.Post, request.method)
+            assertEquals("/api/console/v1/master/services/search", request.url.encodedPath)
+            assertEquals("""{"kind":"services","q":"alignment"}""", request.body.toByteArray().decodeToString())
+            respond(
+                """{"data":{"items":[{"id":"s1","name":"Wheel Alignment","detail":"Mechanical · SAC 9987","meta":"₹1,500 · 1 hr 30 min · 3 garages","status":"active"}],"page":1,"limit":25,"total":1,"stats":null}}""",
+                HttpStatusCode.OK, jsonHeaders,
+            )
+        }
+        val page = client(engine).searchMaster("services", MasterSearch(kind = "services", query = "alignment"))
+        assertEquals("₹1,500 · 1 hr 30 min · 3 garages", page.items.single().meta)
+        assertNull(page.stats)
+    }
+
+    @Test
     fun featuresComeInTheirCategories() = runTest {
         val engine = MockEngine { request ->
             assertEquals("/api/console/v1/features", request.url.encodedPath)

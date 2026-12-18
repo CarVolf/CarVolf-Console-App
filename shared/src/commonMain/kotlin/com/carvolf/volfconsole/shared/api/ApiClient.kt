@@ -153,7 +153,7 @@ class ApiClient(
         http.get("$BASE/branding") { withSession() }
     }
 
-    /** [area] is locations, vehicles or parts; [MasterSearch.kind] picks the list within it. */
+    /** [area] is locations, vehicles, parts or services; [MasterSearch.kind] picks the list within it. */
     suspend fun searchMaster(area: String, search: MasterSearch): MasterPage = call(MasterPage.serializer(), authenticated = true) {
         http.post("$BASE/master/${area.encodeURLPathPart()}/search") {
             withSession()

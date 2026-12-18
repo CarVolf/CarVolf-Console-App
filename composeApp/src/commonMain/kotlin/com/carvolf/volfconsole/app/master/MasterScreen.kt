@@ -46,9 +46,8 @@ fun MasterScreen(areas: List<String>?, superAdmin: Boolean = false) {
             }
             // Prefixed keys: a group and a list can share a name (Services).
             states.SaveableStateProvider("list:${list.name}") {
-                when {
-                    !list.connected -> NotConnectedMasterContent(list)
-                    list.group == MasterGroup.Services -> ServicesMasterContent(list)
+                when (list) {
+                    MasterList.ServiceCategories, MasterList.Facilities -> ServicesMasterContent(list)
                     else -> MasterListContent(list, superAdmin = superAdmin)
                 }
             }

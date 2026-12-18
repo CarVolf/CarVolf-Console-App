@@ -14,8 +14,8 @@ enum class MasterGroup(val title: String, val icon: ImageVector) {
 /**
  * The master lists the app shows, as the web's /admin/master pages, each under its [group] with a short [tab] label for
  * the second row of tabs. [path] is the API route group (/master/{path}/search) and [kind] the list within it; [area] is
- * the console area that opens it. Service categories and facilities come together from /master/services; single
- * services have no console endpoint yet ([connected] false).
+ * the console area that opens it. Service categories and facilities come together from /master/services; services
+ * are searched like the other lists (/master/services/search).
  */
 enum class MasterList(
     val title: String,
@@ -26,13 +26,12 @@ enum class MasterList(
     val path: String,
     val kind: String,
     val icon: ImageVector,
-    val connected: Boolean = true,
 ) {
     Makes("Makes", "Makes", "Vehicle makes and their segment.", MasterGroup.Vehicles, "vehicle_master", "vehicles", "makes", GmIcons.Car),
     Models("Models", "Models", "Models under each make.", MasterGroup.Vehicles, "vehicle_master", "vehicles", "models", GmIcons.Car),
     Variants("Variants", "Variants", "Fuel, transmission and engine for each model.", MasterGroup.Vehicles, "vehicle_master", "vehicles", "variants", GmIcons.Car),
     ServiceCategories("Service Categories", "Categories", "Service categories, with the services under each.", MasterGroup.Services, "service_master", "services", "categories", GmIcons.Wrench),
-    Services("Services", "Services", "Services offered across garages, with their default price and time.", MasterGroup.Services, "service_master", "services", "services", GmIcons.Wrench, connected = false),
+    Services("Services", "Services", "Services offered across garages, with their default price and time.", MasterGroup.Services, "service_master", "services", "services", GmIcons.Wrench),
     Facilities("Facilities", "Facilities", "Facilities garages can list on their branches.", MasterGroup.Services, "service_master", "services", "facilities", GmIcons.Wrench),
     PartCategories("Part Categories", "Categories", "HSN code and GST rate for each category.", MasterGroup.Parts, "parts_master", "parts", "categories", GmIcons.Package),
     PartBrands("Part Brands", "Brands", "OEM and aftermarket brands.", MasterGroup.Parts, "parts_master", "parts", "brands", GmIcons.Package),
