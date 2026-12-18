@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.SnackbarHostState
@@ -20,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.carvolf.volfconsole.app.ghostm.GmIcons
-import com.carvolf.volfconsole.app.ghostm.components.GmCard
 import com.carvolf.volfconsole.app.ghostm.components.GmDivider
 import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
 import com.carvolf.volfconsole.app.ghostm.components.GmFab
@@ -173,28 +173,36 @@ internal fun MasterListRow(row: MasterRow, onClick: (() -> Unit)? = null, traili
     )
 }
 
-/** Service categories and branch facilities, as a tab of [MasterScreen]. Read only: they are added on the web. */
+/**
+ * Service categories or branch facilities ([list]), as a tab of [MasterScreen]. Both come from one read-only call,
+ * shared by the two tabs; they are added on the web.
+ */
 @Composable
-fun ServicesMasterContent(modifier: Modifier = Modifier, viewModel: ServicesMasterViewModel = koinViewModel()) {
+fun ServicesMasterContent(list: MasterList, modifier: Modifier = Modifier, viewModel: ServicesMasterViewModel = koinViewModel()) {
     val state by viewModel.data.state.collectAsStateWithLifecycle()
     Box(modifier.fillMaxSize()) {
         LoadedView(viewModel.data, state) { data ->
-            if (data.categories.isEmpty() && data.facilities.isEmpty()) {
-                GmEmptyState("No service categories or facilities yet. Add them in the console on the web.", icon = MasterList.Services.icon)
+            val rows = if (list == MasterList.Facilities) data.facilities else data.categories
+            if (rows.isEmpty()) {
+                GmEmptyState("No ${list.title.lowercase()} yet. Add them in the console on the web.", icon = list.icon)
             } else {
                 LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
-                    listOf("Service Categories" to data.categories, "Facilities" to data.facilities).filter { it.second.isNotEmpty() }.forEach { (title, rows) ->
-                        item(key = title) {
-                            GmCard(Modifier.fillMaxWidth().padding(top = GmSpacing.md), title = title, contentPadding = false) {
-                                rows.forEachIndexed { i, row ->
-                                    if (i > 0) GmDivider(inset = true)
-                                    MasterListRow(row)
-                                }
-                            }
-                        }
+                    items(rows, key = { it.id }) { row ->
+                        MasterListRow(row)
+                        GmDivider()
                     }
                 }
             }
         }
     }
+}
+
+/** A list the console's API doesn't serve yet ([MasterList.connected] false): where to find it on the web meanwhile. */
+@Composable
+fun NotConnectedMasterContent(list: MasterList) {
+    GmEmptyState(
+        title = "Not Connected Yet",
+        message = "${list.description} This needs the console's mobile API; until then use volfconsole.carvolf.com/admin/master/${list.path}.",
+        icon = list.icon,
+    )
 }
