@@ -21,6 +21,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,8 +39,10 @@ import androidx.compose.ui.unit.dp
 import com.carvolf.volfconsole.app.ghostm.GhostMTheme
 import com.carvolf.volfconsole.app.ghostm.GmIcons
 import com.carvolf.volfconsole.app.ghostm.GmTheme
+import com.carvolf.volfconsole.app.ghostm.withBrand
 import com.carvolf.volfconsole.app.ghostm.components.AvatarSize
 import com.carvolf.volfconsole.app.ghostm.components.BrandLogo
+import com.carvolf.volfconsole.app.ghostm.components.BrandBadge
 import com.carvolf.volfconsole.app.ghostm.components.ButtonSize
 import com.carvolf.volfconsole.app.ghostm.components.ButtonVariant
 import com.carvolf.volfconsole.app.ghostm.components.CellAlign
@@ -49,9 +53,15 @@ import com.carvolf.volfconsole.app.ghostm.components.GmAvatar
 import com.carvolf.volfconsole.app.ghostm.components.GmAvatarGroup
 import com.carvolf.volfconsole.app.ghostm.components.GmBarChart
 import com.carvolf.volfconsole.app.ghostm.components.GmBottomSheet
+import com.carvolf.volfconsole.app.ghostm.components.GmFormSheet
+import com.carvolf.volfconsole.app.ghostm.components.GmMenuDivider
+import com.carvolf.volfconsole.app.ghostm.components.GmMenuHeader
 import com.carvolf.volfconsole.app.ghostm.components.GmButton
 import com.carvolf.volfconsole.app.ghostm.components.GmButtonRow
 import com.carvolf.volfconsole.app.ghostm.components.GmCard
+import com.carvolf.volfconsole.app.ghostm.components.GmServiceCard
+import com.carvolf.volfconsole.app.ghostm.components.GmCustomerCard
+import com.carvolf.volfconsole.app.ghostm.components.GmVehicleCard
 import com.carvolf.volfconsole.app.ghostm.components.GmChartSegment
 import com.carvolf.volfconsole.app.ghostm.components.GmCheckbox
 import com.carvolf.volfconsole.app.ghostm.components.GmColumn
@@ -60,6 +70,7 @@ import com.carvolf.volfconsole.app.ghostm.components.GmDateField
 import com.carvolf.volfconsole.app.ghostm.components.GmDivider
 import com.carvolf.volfconsole.app.ghostm.components.GmDonutChart
 import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
+import com.carvolf.volfconsole.app.ghostm.components.GmFab
 import com.carvolf.volfconsole.app.ghostm.components.GmFieldGroup
 import com.carvolf.volfconsole.app.ghostm.components.GmFilterChip
 import com.carvolf.volfconsole.app.ghostm.components.GmIconButton
@@ -96,6 +107,9 @@ import com.carvolf.volfconsole.app.ghostm.components.GmTextField
 import com.carvolf.volfconsole.app.ghostm.components.GmTimeline
 import com.carvolf.volfconsole.app.ghostm.components.GmTimelineEntry
 import com.carvolf.volfconsole.app.ghostm.components.GmTopBar
+import com.carvolf.volfconsole.app.ghostm.components.GmAppBar
+import com.carvolf.volfconsole.app.ghostm.components.GmAppBarButton
+import com.carvolf.volfconsole.app.ghostm.components.GmMenuRow
 import com.carvolf.volfconsole.app.ghostm.components.TabStyle
 import com.carvolf.volfconsole.app.ghostm.components.UpperCase
 import com.carvolf.volfconsole.app.ghostm.tokens.GmControlSize
@@ -146,7 +160,10 @@ fun GhostMScreen(onBack: () -> Unit) {
 @Composable
 private fun Foundations() {
     val c = GmTheme.colors
-    GmSection("Brand") { BrandLogo(Modifier.width(176.dp)) }
+    GmSection("Brand") {
+        BrandLogo(Modifier.width(176.dp))
+        BrandBadge(Modifier.size(GmControlSize.lg))
+    }
 
     GmSection("Colour", description = "From packages/design-tokens/colors.css. Blue marks one thing per screen.") {
         Swatches("Brand", c.primary to "primary", c.primaryHover to "primaryHover", c.primaryActive to "primaryActive", c.primarySubtle to "primarySubtle")
@@ -156,6 +173,10 @@ private fun Foundations() {
         Swatches("Text", c.textPrimary to "textPrimary", c.textSecondary to "textSecondary", c.textMuted to "textMuted", c.textPlaceholder to "textPlaceholder", c.textLink to "textLink")
         Swatches("Status", c.success to "success", c.warning to "warning", c.error to "error", c.info to "info", c.pending to "pending", c.neutral to "neutral")
         Swatches("Disabled", c.disabledBackground to "disabledBackground", c.disabledText to "disabledText")
+        // A paid garage's own colour replaces the primary family; this shows a sample brand's shades for this theme.
+        val brand = c.withBrand("#E11D48")
+        Swatches("Brand Colour (#E11D48)", brand.primary to "primary", brand.primaryHover to "primaryHover", brand.primaryActive to "primaryActive", brand.primarySubtle to "primarySubtle", brand.textLink to "textLink")
+        Swatches("Side Menu", c.sidebar to "sidebar", c.sidebarHover to "sidebarHover", c.sidebarText to "sidebarText", c.sidebarTextStrong to "sidebarTextStrong", c.sidebarLabel to "sidebarLabel", c.sidebarIcon to "sidebarIcon", c.sidebarActive to "sidebarActive")
         Swatches("Charts", c.chart1 to "chart1", c.chart2 to "chart2", c.chart3 to "chart3", c.chart4 to "chart4", c.chart5 to "chart5", c.chartMuted to "chartMuted")
         Swatches("Blue Scale", *GmPalette.blues.mapIndexed { i, color -> color to "blue" + listOf(50, 100, 200, 300, 400, 500, 600, 700, 800, 900)[i] }.toTypedArray())
         Swatches("Gray Scale", *GmPalette.grays.mapIndexed { i, color -> color to "gray" + listOf(0, 50, 100, 200, 300, 400, 500, 600, 700, 800, 850, 900)[i] }.toTypedArray())
@@ -172,10 +193,18 @@ private fun Foundations() {
         }
     }
 
-    GmSection("Spacing", description = "8dp grid with 4dp steps. Page margin 16, card padding 20, field gap 20, control gap 8.") {
-        GmCard {
+    GmSection("Spacing", description = "4dp grid. Roles carry Android's Material 3 values for phones; screens use the roles.") {
+        GmCard(title = "Scale") {
             listOf("xs" to GmSpacing.xs, "sm" to GmSpacing.sm, "md" to GmSpacing.md, "lg" to GmSpacing.lg, "xl" to GmSpacing.xl, "xxl" to GmSpacing.xxl, "xxxl" to GmSpacing.xxxl, "huge" to GmSpacing.huge)
                 .forEach { (name, size) -> SpaceBar(name, size) }
+        }
+        GmCard(title = "Roles") {
+            listOf(
+                "page" to GmSpacing.page, "section" to GmSpacing.section, "stack" to GmSpacing.stack, "card" to GmSpacing.card,
+                "cardCompact" to GmSpacing.cardCompact, "rowHorizontal" to GmSpacing.rowHorizontal, "rowVertical" to GmSpacing.rowVertical,
+                "field" to GmSpacing.field, "label" to GmSpacing.label, "fieldInset" to GmSpacing.fieldInset, "sheet" to GmSpacing.sheet,
+                "sheetBottom" to GmSpacing.sheetBottom, "dialog" to GmSpacing.dialog, "control" to GmSpacing.control,
+            ).forEach { (name, size) -> SpaceBar(name, size) }
         }
     }
 
@@ -184,6 +213,7 @@ private fun Foundations() {
             listOf("xs 4" to GmRadius.xs, "control 6" to GmRadius.control, "card 16" to GmRadius.card, "surface 20" to GmRadius.surface).forEach { (name, r) ->
                 Shape(name, androidx.compose.foundation.shape.RoundedCornerShape(r))
             }
+            ElevationSample("nav", GmElevation.nav)
             ElevationSample("overlay", GmElevation.overlay)
             ElevationSample("modal", GmElevation.modal)
         }
@@ -194,7 +224,7 @@ private fun Foundations() {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(GmSpacing.lg), verticalArrangement = Arrangement.spacedBy(GmSpacing.lg)) {
                 listOf(
                     GmIcons.ArrowLeft, GmIcons.Calendar, GmIcons.Check, GmIcons.ChevronDown, GmIcons.ChevronRight, GmIcons.CircleAlert,
-                    GmIcons.CircleCheck, GmIcons.Eye, GmIcons.EyeOff, GmIcons.Inbox, GmIcons.Info, GmIcons.MoreVertical, GmIcons.Palette,
+                    GmIcons.CircleCheck, GmIcons.Eye, GmIcons.EyeOff, GmIcons.Inbox, GmIcons.Info, GmIcons.Menu, GmIcons.MoreVertical, GmIcons.Palette,
                     GmIcons.Phone, GmIcons.Plus, GmIcons.Search, GmIcons.TriangleAlert, GmIcons.User, GmIcons.Wrench, GmIcons.X,
                 ).forEach { Icon(it, contentDescription = it.name, tint = c.textPrimary, modifier = Modifier.size(GmIconSize.lg)) }
             }
@@ -283,6 +313,8 @@ private fun Buttons() {
                 GmIconButton(GmIcons.Plus, "Add", onClick = {}, variant = ButtonVariant.Outline)
                 GmIconButton(GmIcons.Check, "Done", onClick = {}, variant = ButtonVariant.Primary)
             }
+            Text("Floating action button (starts a new record; one per list screen, bottom end)", style = GmType.label, color = GmTheme.colors.textPrimary)
+            GmFab("New job card", onClick = {})
             GmButton("Full Width (Large)", onClick = {}, size = ButtonSize.Large, fullWidth = true)
             GmButtonRow(Modifier.fillMaxWidth()) {
                 GmButton("Cancel", onClick = {}, variant = ButtonVariant.Ghost)
@@ -355,13 +387,23 @@ private fun Forms() {
 
 @Composable
 private fun Navigation() {
+    GmSection("App Bar and Side Menu", description = "Matte in both themes, as the web's phone header and sidebar. The current section is blue.") {
+        GmCard(contentPadding = false) {
+            GmAppBar(onMenu = {}, actions = { GmAppBarButton(GmIcons.Bell, "Notifications", onClick = {}) })
+            Column(Modifier.background(GmTheme.colors.sidebar).padding(GmSpacing.sm), verticalArrangement = Arrangement.spacedBy(GmSpacing.xxs)) {
+                GmMenuRow("Dashboard", GmIcons.LayoutDashboard, onClick = {}, selected = true)
+                GmMenuRow("Job Cards", GmIcons.Wrench, onClick = {})
+                GmMenuRow("Payments", GmIcons.IndianRupee, onClick = {})
+            }
+        }
+    }
     var primary by rememberSaveable { mutableIntStateOf(0) }
     var secondary by rememberSaveable { mutableIntStateOf(0) }
     var chip by rememberSaveable { mutableIntStateOf(0) }
     GmSection("Tabs, Chips and Menus", description = "Underline tabs for sections; segmented tabs for views of one list; chips filter.") {
         GmCard(contentPadding = false) {
             GmTabs(listOf(GmTab("My Jobs"), GmTab("All Open"), GmTab("Completed", 12)), primary, { primary = it })
-            Column(Modifier.padding(GmSpacing.card), verticalArrangement = Arrangement.spacedBy(GmSpacing.md)) {
+            Column(Modifier.padding(GmSpacing.sm), verticalArrangement = Arrangement.spacedBy(GmSpacing.md)) {
                 GmTabs(listOf(GmTab("In Progress"), GmTab("Ready"), GmTab("Delivered")), secondary, { secondary = it }, style = TabStyle.Segmented)
                 Row(horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
                     listOf("All" to null, "Approved" to 4, "Pending" to 2).forEachIndexed { i, (label, count) ->
@@ -371,8 +413,11 @@ private fun Navigation() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Row actions", style = GmType.body, color = GmTheme.colors.textPrimary, modifier = Modifier.weight(1f))
                     GmOverflowMenu("More actions for JC-0019") { close ->
+                        GmMenuHeader("JC-0019", "Hyundai Creta · XX00-XX-0001")
+                        GmMenuDivider()
                         GmMenuItem("Print Job Card", onClick = close, leadingIcon = GmIcons.ChevronRight)
                         GmMenuItem("Assign Engineer", onClick = close, leadingIcon = GmIcons.User)
+                        GmMenuDivider()
                         GmMenuItem("Cancel Job Card", onClick = close, leadingIcon = GmIcons.X, destructive = true)
                     }
                 }
@@ -409,6 +454,29 @@ private fun DataDisplay() {
                 GmAvatarGroup(listOf("Arvind Gupta", "Deepak Yadav", "Test Technician", "Ravi Kumar", "Meena Joshi"))
             }
         }
+    }
+    GmSection("Record Cards", description = "One card per vehicle, customer or service job; the screen passes the status badge.") {
+        GmVehicleCard(
+            "Volkswagen Polo GT", "XX00-XX-0001", makeYear = "2020",
+            facts = listOf("Last Service" to "16 Jul 2025", "Fuel Type" to "Diesel", "Mileage" to "67,897 km"),
+            status = { GmStatusBadge("Active", Tone.Success) },
+        )
+        GmCustomerCard(
+            "Sample Customer", tier = { GmStatusBadge("Premium Pro", Tone.Neutral) }, vehicles = 2, lastVisit = "15 Jul 2026",
+            phone = "00000 00000", email = "customer@example.com", address = "Sample Address, City 000000",
+        )
+        GmServiceCard(
+            "CVG-JS-816", "Periodic Service (Major)", registration = "XX00-XX-0002",
+            status = { GmStatusBadge("In Progress", Tone.Info) },
+            facts = listOf("Owner" to "Sample Owner", "Vehicle" to "Hyundai Creta", "Advisor" to "Sample Advisor", "Technician" to "Sample Technician"),
+            timeValue = "2h 36m", progress = 0.8f,
+        )
+        GmServiceCard(
+            "CVG-JS-790", "Brake Pad Replacement", registration = "XX00-XX-0003",
+            status = { GmStatusBadge("Awaiting Parts", Tone.Warning) },
+            facts = listOf("Owner" to "Sample Owner", "Technician" to "Sample Technician"),
+            timeValue = "Overdue by 1h 10m", progress = 1f, overdue = true,
+        )
     }
     GmSection("Stat Cards", description = "Two per row on phones, four from 600dp.") {
         GmStatGrid(content = listOf(
@@ -514,6 +582,7 @@ private fun Feedback(toasts: SnackbarHostState) {
     var dialog by rememberSaveable { mutableStateOf(false) }
     var destructive by rememberSaveable { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf(false) }
+    var formSheet by rememberSaveable { mutableStateOf(false) }
     GmSection("Alerts", description = "Inline messages. Form errors stay under their field.") {
         GmAlert("Odometer reading is lower than at the last visit.", tone = Tone.Warning, title = "Check the Odometer")
         GmAlert("Estimate approved by the customer.", tone = Tone.Success)
@@ -534,6 +603,7 @@ private fun Feedback(toasts: SnackbarHostState) {
             GmButton("Open Confirmation", onClick = { dialog = true }, variant = ButtonVariant.Outline, fullWidth = true)
             GmButton("Open Destructive Confirmation", onClick = { destructive = true }, variant = ButtonVariant.Outline, fullWidth = true)
             GmButton("Open Bottom Sheet", onClick = { sheet = true }, variant = ButtonVariant.Outline, fullWidth = true)
+            GmButton("Open Form Sheet", onClick = { formSheet = true }, variant = ButtonVariant.Outline, fullWidth = true)
             GmButton("Show Toast", onClick = { scope.launch { toasts.showSnackbar("Work started on JC-0019.") } }, variant = ButtonVariant.Outline, fullWidth = true)
         }
     }
@@ -549,5 +619,20 @@ private fun Feedback(toasts: SnackbarHostState) {
         var who by remember { mutableStateOf<String?>("deepak") }
         GmRadioGroup(listOf(GmOption("deepak", "Deepak Yadav"), GmOption("ravi", "Ravi Kumar"), GmOption("test", "Test Technician")), who, { who = it }, label = null)
         GmButton("Assign", onClick = { sheet = false }, size = ButtonSize.Large, fullWidth = true)
+    }
+    if (formSheet) {
+        var name by rememberSaveable { mutableStateOf("") }
+        GmFormSheet(
+            "New Lead",
+            onDismiss = { formSheet = false },
+            unsaved = if (name.isNotBlank()) "lead" else null,
+            actions = { GmButton("Save Lead", onClick = { formSheet = false }, size = ButtonSize.Large, modifier = Modifier.weight(1f)) },
+        ) {
+            GmPageColumn {
+                val field = rememberTextFieldState()
+                LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect { name = it } }
+                GmTextField(field, label = "Customer name", required = true)
+            }
+        }
     }
 }

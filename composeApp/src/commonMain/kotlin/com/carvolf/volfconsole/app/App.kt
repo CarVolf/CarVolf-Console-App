@@ -36,16 +36,13 @@ import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
 import com.carvolf.volfconsole.app.ghostm.components.GmNavItem
 import com.carvolf.volfconsole.app.ghostm.components.GmPage
 import com.carvolf.volfconsole.app.ghostm.components.GmSpinner
-import com.carvolf.volfconsole.app.ghostm.components.GmTopBar
+import com.carvolf.volfconsole.app.ghostm.tokens.GmLayout
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
 import com.carvolf.volfconsole.app.approvals.ApprovalsScreen
 import com.carvolf.volfconsole.app.branding.BrandingScreen
 import com.carvolf.volfconsole.app.features.FeaturesScreen
 import com.carvolf.volfconsole.app.features.GarageFeaturesScreen
-import com.carvolf.volfconsole.app.master.MasterList
-import com.carvolf.volfconsole.app.master.MasterListScreen
 import com.carvolf.volfconsole.app.master.MasterScreen
-import com.carvolf.volfconsole.app.master.ServicesMasterScreen
 import com.carvolf.volfconsole.app.plans.PlansScreen
 import com.carvolf.volfconsole.app.users.UsersScreen
 import com.carvolf.volfconsole.app.sections.ConsoleSection
@@ -58,6 +55,21 @@ import com.carvolf.volfconsole.shared.auth.AuthRepository
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import com.carvolf.volfconsole.app.ghostm.GmTheme
+import com.carvolf.volfconsole.app.ghostm.components.BrandLogo
+import com.carvolf.volfconsole.app.ghostm.components.GmDivider
+import com.carvolf.volfconsole.app.ghostm.tokens.GmControlSize
 
 /*
  * One route type per bottom tab ([ConsoleSection.tab]). They must be distinct types: switching tabs pops to the
@@ -91,7 +103,6 @@ private fun NavDestination.tabSection(): ConsoleSection? = when {
 @Serializable data class GarageRoute(val id: String)
 
 /** One master list ([MasterList] name). */
-@Serializable data class MasterRoute(val list: String)
 
 /** One garage's features. */
 @Serializable data class GarageFeaturesRoute(val id: String)
@@ -181,7 +192,8 @@ private fun Main(areas: List<String>? = null, superAdmin: Boolean = false, start
 
     GmPage(
         systemBarInsets = false,
-        topBar = { if (current >= 0) GmTopBar(items[current].label) },
+        drawBehindBottomBar = true,
+        topBar = { if (current >= 0) ConsoleTopBar(items[current].label, divider = tabs.getOrNull(current) != ConsoleSection.Master) },
         bottomBar = {
             if (current >= 0) GmBottomNav(items, current, onSelect = { index ->
                 nav.navigate(routes[index]) {
@@ -203,16 +215,16 @@ private fun Main(areas: List<String>? = null, superAdmin: Boolean = false, start
                     if (demo) SectionScreen(ConsoleSection.Garages) else GaragesScreen(onOpen = { nav.navigate(GarageRoute(it)) })
                 }
                 composable<ApprovalsTab> { if (demo) SectionScreen(ConsoleSection.Approvals) else ApprovalsScreen() }
-                composable<PlansTab> { if (demo) SectionScreen(ConsoleSection.Plans) else PlansScreen() }
+                composable<PlansTab> { if (demo) SectionScreen(ConsoleSection.Plans) else PlansScreen(superAdmin = superAdmin) }
                 composable<MasterTab> {
-                    if (demo) SectionScreen(ConsoleSection.Master) else MasterScreen(areas, onOpen = { nav.navigate(MasterRoute(it.name)) })
+                    if (demo) SectionScreen(ConsoleSection.Master) else MasterScreen(areas, superAdmin = superAdmin)
                 }
                 composable<SectionRoute> { e ->
                     val back = { nav.popBackStack(); Unit }
                     when (val section = ConsoleSection.byName(e.toRoute<SectionRoute>().section)) {
                         null -> Unit
                         ConsoleSection.Features -> if (demo) SectionScreen(section, onBack = back) else FeaturesScreen(onBack = back)
-                        ConsoleSection.Users -> if (demo) SectionScreen(section, onBack = back) else UsersScreen(onBack = back)
+                        ConsoleSection.Users -> if (demo) SectionScreen(section, onBack = back) else UsersScreen(onBack = back, superAdmin = superAdmin)
                         ConsoleSection.Branding -> if (demo) SectionScreen(section, onBack = back) else BrandingScreen(onBack = back)
                         else -> SectionScreen(section, onBack = back)
                     }
@@ -224,13 +236,6 @@ private fun Main(areas: List<String>? = null, superAdmin: Boolean = false, start
                         onBack = { nav.popBackStack() },
                         onOpenFeatures = if (ConsoleSection.Features.openTo(areas)) ({ nav.navigate(GarageFeaturesRoute(id)) }) else null,
                     )
-                }
-                if (!demo) composable<MasterRoute> { e ->
-                    when (val list = MasterList.byName(e.toRoute<MasterRoute>().list)) {
-                        null -> Unit
-                        MasterList.Services -> ServicesMasterScreen(onBack = { nav.popBackStack() })
-                        else -> MasterListScreen(list, onBack = { nav.popBackStack() }, superAdmin = superAdmin)
-                    }
                 }
                 if (!demo) composable<GarageFeaturesRoute> { e ->
                     GarageFeaturesScreen(e.toRoute<GarageFeaturesRoute>().id, onBack = { nav.popBackStack() })
@@ -246,3 +251,24 @@ private fun Main(areas: List<String>? = null, superAdmin: Boolean = false, start
         }
     }
 }
+
+/**
+ * The console's top bar above every tab: the CarVolf Console wordmark ([BrandLogo]) in the left corner, on the
+ * surface colour with a hairline under it ([divider] false when the tab draws its own [GmTabs] right under it). The
+ * tab's name isn't drawn (the bottom navigation shows it, as [GmTopBar] draws no titles) but names the screen for
+ * screen readers. Screens opened from a tab keep their own Back [GmTopBar].
+ */
+@Composable
+private fun ConsoleTopBar(title: String, divider: Boolean = true) {
+    val colors = GmTheme.colors
+    Column(Modifier.fillMaxWidth().background(colors.surface).windowInsetsPadding(WindowInsets.statusBars).semantics { paneTitle = title }) {
+        Row(
+            Modifier.fillMaxWidth().height(GmControlSize.lg + GmSpacing.sm).padding(horizontal = GmSpacing.page),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BrandLogo(Modifier.width(GmLayout.topBarLogoWidth))
+        }
+        if (divider) GmDivider()
+    }
+}
+

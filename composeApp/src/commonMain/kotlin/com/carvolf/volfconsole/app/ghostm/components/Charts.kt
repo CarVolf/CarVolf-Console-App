@@ -58,7 +58,8 @@ fun GmColors.series(index: Int): Color = when (index % 5) {
 }
 
 /** One slice of a [GmDonutChart]: a label and its share (any unit; slices are drawn relative to the total). */
-data class GmChartSegment(val label: String, val value: Float)
+/** One slice: [color] overrides the series colour (a status chart), [legendValue] the legend's percentage (a count). */
+data class GmChartSegment(val label: String, val value: Float, val color: Color? = null, val legendValue: String? = null)
 
 private const val BAR_AREA_HEIGHT = 140
 
@@ -138,7 +139,7 @@ fun GmLineChart(
 
 /**
  * Shares of a whole as a ring with a legend beside it ("Paid 62%"). [center] is an optional figure in the
- * ring, such as the total. Slices take the series colours in order.
+ * ring, such as the total. Slices take the series colours in order unless a segment brings its own.
  */
 @Composable
 fun GmDonutChart(
@@ -165,14 +166,14 @@ fun GmDonutChart(
                 var start = -90f
                 segments.forEachIndexed { i, s ->
                     val angle = 360f * s.value / total * sweep.value
-                    drawArc(colors.series(i), start, (angle - 2f).coerceAtLeast(0f), false, Offset(w / 2, w / 2), arc, style = Stroke(w))
+                    drawArc(s.color ?: colors.series(i), start, (angle - 2f).coerceAtLeast(0f), false, Offset(w / 2, w / 2), arc, style = Stroke(w))
                     start += angle
                 }
             }
             if (center != null) Text(center, style = GmType.h4, color = colors.textPrimary, maxLines = 1)
         }
         Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
-            segments.forEachIndexed { i, s -> GmLegend(s.label, colors.series(i), "${(s.value / total * 100).toInt()}%") }
+            segments.forEachIndexed { i, s -> GmLegend(s.label, s.color ?: colors.series(i), s.legendValue ?: "${(s.value / total * 100).toInt()}%") }
         }
     }
 }

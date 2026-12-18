@@ -21,10 +21,50 @@ data class PlanItem(
     val isPublic: Boolean = true,
     val isActive: Boolean = true,
     val liveGarages: Int = 0,
+    /** For the edit form. Older servers leave these out. */
+    val sortOrder: Int = 0,
+    /** Garages have used the plan, so its code can't change. */
+    val everUsed: Boolean = false,
+    /** The add-ons the plan offers; null from an older server, and then an edit leaves them as they are. */
+    val addonIds: List<String>? = null,
 )
 
 @Serializable
 data class AddonItem(val id: String, val code: String, val name: String, val unit: String, val price: Long, val isActive: Boolean = true, val garages: Int = 0)
+
+/**
+ * A plan to create or save (POST /plans, PUT /plans/{id}), as the web's plan form sends it: prices in rupees and limits
+ * as text, "" for contact sales (prices) or unlimited (limits); the server's schema parses and checks them. [addonIds]
+ * null keeps a plan's add-ons (a new plan gets every active one).
+ */
+@Serializable
+data class PlanInput(
+    val code: String,
+    val name: String,
+    val description: String,
+    val priceMonthly: String,
+    val priceYearly: String,
+    val maxBranches: String,
+    val maxStaff: String,
+    val maxVehiclesPerMonth: String,
+    val trialDays: String,
+    val sortOrder: String,
+    val isPopular: Boolean,
+    val isPublic: Boolean,
+    val isActive: Boolean,
+    val addonIds: List<String>? = null,
+)
+
+/** An add-on to create or save (POST /plans/addons, PUT /plans/addons/{id}). [price] is rupees as text. */
+@Serializable
+data class AddonInput(val code: String, val name: String, val unit: String, val price: String, val isActive: Boolean)
+
+/** Rupees for a form field from paise, as the web's paiseToInput: "2999", "2999.50", or "" for none. */
+fun paiseToRupeeInput(paise: Long?): String {
+    if (paise == null) return ""
+    if (paise % 100 == 0L) return (paise / 100).toString()
+    return "${paise / 100}.${(paise % 100).toString().padStart(2, '0')}"
+}
 
 @Serializable
 data class SubscriptionTotals(val live: Int = 0, val trialing: Int = 0, val pastDue: Int = 0, val mrr: Long = 0, val unpriced: Int = 0)
@@ -62,8 +102,19 @@ data class SubscriptionPage(val items: List<SubscriptionRow> = emptyList(), val 
 
 // Features (GET /features, GET /features/garages/{id}).
 
+/**
+ * [group] and [groupLabel]: the module's side menu group (Operations, Service Operations, ...), as the web's Garage
+ * Features page groups them. Null from a server older than groups.
+ */
 @Serializable
-data class FeatureModule(val key: String, val label: String, val on: Int = 0, val overridden: Int = 0)
+data class FeatureModule(
+    val key: String,
+    val label: String,
+    val on: Int = 0,
+    val overridden: Int = 0,
+    val group: String? = null,
+    val groupLabel: String? = null,
+)
 
 @Serializable
 data class FeaturesOverview(val garages: Int = 0, val modules: List<FeatureModule> = emptyList())
@@ -79,7 +130,16 @@ data class GarageFeatureModule(
     val planDefault: Boolean = false,
     val override: FeatureOverride? = null,
     val effective: Boolean = false,
+    val group: String? = null,
+    val groupLabel: String? = null,
 )
+
+/** One category of feature modules; [label] is null when the server sent no groups (one untitled list). */
+data class FeatureGroup<T>(val label: String?, val modules: List<T>)
+
+/** Modules in their categories, in the order the server sends them; a category's modules stay together. */
+fun <T> featureGroups(modules: List<T>, label: (T) -> String?): List<FeatureGroup<T>> =
+    modules.groupBy(label).map { (name, list) -> FeatureGroup(name, list) }
 
 @Serializable
 data class FeatureGarage(val id: String, val name: String, val code: String, val status: String)
@@ -111,7 +171,33 @@ data class AdminRow(
     val status: String,
     val invitedByName: String? = null,
     val createdAt: String,
+    /** The console role an Admin's areas follow; null when ticked one by one. Older servers leave it out. */
+    val platformRoleId: String? = null,
+    /** The signed-in admin's own row: their role and access can't change here. */
+    val isSelf: Boolean = false,
 )
+
+/**
+ * A change of console access (PATCH /admins/{id}): [role] super_admin or admin; an Admin follows [platformRoleId] (""
+ * for none) or has the [areas] ticked. The person's name and personal details stay as they are.
+ */
+@Serializable
+data class AdminAccessInput(val role: String, val areas: List<String>, val platformRoleId: String)
+
+/** POST /admins/{id}/status: active or disabled. */
+@Serializable
+data class AdminStatusChange(val status: String)
+
+/** POST /admins/{id}/reset-two-factor: why, 5 to 500 characters, logged. */
+@Serializable
+data class TwoFactorReset(val reason: String)
+
+/** A console role (Console Settings → Roles): the areas an Admin on it opens. */
+@Serializable
+data class ConsoleRole(val id: String, val name: String, val areas: List<String> = emptyList())
+
+@Serializable
+data class AdminOptions(val roles: List<ConsoleRole> = emptyList())
 
 @Serializable
 data class AdminStats(val total: Int = 0, val superAdmins: Int = 0, val admins: Int = 0, val invited: Int = 0)

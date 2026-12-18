@@ -58,6 +58,42 @@ class ApiClientTest {
     }
 
     @Test
+    fun aTrustedPhoneSendsItsDeviceTokenAndCanBeSignedInStraightAway() = runTest {
+        val engine = MockEngine { request ->
+            assertEquals("""{"email":"asha@carvolf.in","password":"pw","deviceToken":"dev1.sig"}""", request.body.toByteArray().decodeToString())
+            respond(
+                """{"data":{"twoFactorRequired":false,"token":"tok.sig","expiresAt":"2026-12-08T10:30:00Z","user":{"id":"u1","name":"Asha Rao","email":"asha@carvolf.in"},"deviceToken":"dev2.sig","deviceTrustedUntil":"2027-01-07T10:00:00Z"}}""",
+                HttpStatusCode.OK, jsonHeaders,
+            )
+        }
+        val step = client(InMemorySessionStore(), engine).passwordStep("asha@carvolf.in", "pw", deviceToken = "dev1.sig")
+        assertFalse(step.twoFactorRequired)
+        assertNull(step.challenge)
+        assertEquals("tok.sig", step.token)
+        assertEquals("dev2.sig", step.deviceToken)
+        // Printing it never shows either token.
+        assertFalse("tok.sig" in step.toString() || "dev2.sig" in step.toString())
+    }
+
+    @Test
+    fun trustDeviceIsSentWithAnAuthenticatorCodeOnly() = runTest {
+        val bodies = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            bodies += request.body.toByteArray().decodeToString()
+            respond("""{"data":{"token":"tok.sig","user":{"id":"u1","name":"Asha Rao","email":"asha@carvolf.in"},"deviceToken":"dev.sig"}}""", HttpStatusCode.OK, jsonHeaders)
+        }
+        val api = client(InMemorySessionStore(), engine)
+        val signedIn = api.codeStep(CodeMethod.Authenticator, "abc.sig", "123456", trustDevice = true)
+        assertEquals("dev.sig", signedIn.deviceToken)
+        assertFalse("dev.sig" in signedIn.toString())
+        api.codeStep(CodeMethod.BackupCode, "abc.sig", "AbCdE-fGhIj", trustDevice = true)
+        assertEquals(
+            listOf("""{"challenge":"abc.sig","code":"123456","trustDevice":true}""", """{"challenge":"abc.sig","code":"AbCdE-fGhIj"}"""),
+            bodies,
+        )
+    }
+
+    @Test
     fun meReadsRoleAndAreasWithTheToken() = runTest {
         val session = InMemorySessionStore().apply { saveToken("tok.sig") }
         val engine = MockEngine { request ->

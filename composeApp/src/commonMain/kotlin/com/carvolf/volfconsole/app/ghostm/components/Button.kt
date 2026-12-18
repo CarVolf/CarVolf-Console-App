@@ -37,9 +37,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carvolf.volfconsole.app.ghostm.GmIcons
 import com.carvolf.volfconsole.app.ghostm.GmTheme
 import com.carvolf.volfconsole.app.ghostm.tokens.GmColors
 import com.carvolf.volfconsole.app.ghostm.tokens.GmControlSize
+import com.carvolf.volfconsole.app.ghostm.tokens.GmElevation
 import com.carvolf.volfconsole.app.ghostm.tokens.GmIconSize
 import com.carvolf.volfconsole.app.ghostm.tokens.GmMotion
 import com.carvolf.volfconsole.app.ghostm.tokens.GmRadius
@@ -144,6 +146,42 @@ fun GmIconButton(
         Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(if (size == ButtonSize.Large) GmIconSize.md else size.icon))
     }
 }
+
+/**
+ * The floating action button: the one way to start a new record (job card, estimate, invoice, customer, part)
+ * from a list. Blue, 56dp, rounded like a card (never fully round), bottom end of the screen. Give it to
+ * [GmPage] as `floatingActionButton`, or, on a screen without GmPage, align it bottom end inside a Box and pad
+ * the list's last row with [GmFabClearance]. One per screen, and only when the signed-in person may create.
+ * [contentDescription] names what it creates ("New job card") and is its only label for screen readers.
+ */
+@Composable
+fun GmFab(
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector = GmIcons.Plus,
+) {
+    val colors = GmTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val container by animateColorAsState(if (pressed) colors.primaryActive else colors.primary, tween(GmMotion.fast))
+    Surface(
+        onClick = onClick,
+        shape = GmRadius.cardShape,
+        color = container,
+        contentColor = colors.onPrimary,
+        shadowElevation = GmElevation.floating,
+        interactionSource = interaction,
+        modifier = modifier.size(GmControlSize.fab).semantics { this.contentDescription = contentDescription },
+    ) {
+        Box(Modifier.size(GmControlSize.fab), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(GmIconSize.lg))
+        }
+    }
+}
+
+/** Bottom padding that lets a list scroll its last row clear of the [GmFab]: the button plus its margin above and below. */
+val GmFabClearance: Dp = GmControlSize.fab + GmSpacing.page * 2
 
 @Composable
 private fun ButtonFrame(

@@ -70,21 +70,24 @@ class ApiClient(
         }
     }
 
-    /** Email and password. Answers with the challenge for [codeStep]; no session exists yet. */
-    suspend fun passwordStep(email: String, password: String): PasswordStep =
+    /**
+     * Email and password, with this phone's trusted-device token if it has one. Answers with the challenge for
+     * [codeStep], or on a trusted phone with the session itself (see [PasswordStep]).
+     */
+    suspend fun passwordStep(email: String, password: String, deviceToken: String? = null): PasswordStep =
         call(PasswordStep.serializer(), authenticated = false) {
             http.post("$BASE/auth/sign-in") {
                 contentType(ContentType.Application.Json)
-                setBody(PasswordRequest(email, password))
+                setBody(PasswordRequest(email, password, deviceToken))
             }
         }
 
-    /** The code for a [PasswordStep.challenge]. Answers with the session token. */
-    suspend fun codeStep(method: CodeMethod, challenge: String, code: String): SignedIn =
+    /** The code for a [PasswordStep.challenge]. Answers with the session token; [trustDevice] asks for a device token too. */
+    suspend fun codeStep(method: CodeMethod, challenge: String, code: String, trustDevice: Boolean = false): SignedIn =
         call(SignedIn.serializer(), authenticated = false) {
             http.post("$BASE/auth/two-factor/${method.path}") {
                 contentType(ContentType.Application.Json)
-                setBody(CodeRequest(challenge, code))
+                setBody(CodeRequest(challenge, code, trustDevice.takeIf { it && method == CodeMethod.Authenticator }))
             }
         }
 
@@ -150,7 +153,7 @@ class ApiClient(
         http.get("$BASE/branding") { withSession() }
     }
 
-    /** [area] is locations, vehicles or parts; [MasterSearch.kind] picks the list within it. */
+    /** [area] is locations, vehicles, parts or services; [MasterSearch.kind] picks the list within it. */
     suspend fun searchMaster(area: String, search: MasterSearch): MasterPage = call(MasterPage.serializer(), authenticated = true) {
         http.post("$BASE/master/${area.encodeURLPathPart()}/search") {
             withSession()
@@ -215,6 +218,41 @@ class ApiClient(
 
     private fun partsPath(kind: String, id: String?) =
         "$BASE/master/parts/$kind" + (id?.let { "/${it.encodeURLPathPart()}" } ?: "")
+
+    /** Add a plan ([id] null) or edit one. Super Admin only; the server refuses anyone else (403). */
+    suspend fun savePlan(id: String?, input: PlanInput): String =
+        write(plansPath(id), input, if (id == null) HttpMethod.Post else HttpMethod.Put)
+
+    /** Refused (409) while garages are on it; one they used before is archived. Super Admin only. */
+    suspend fun deletePlan(id: String): String = write<JsonElement>(plansPath(id), null, HttpMethod.Delete)
+
+    /** Add an add-on ([id] null) or edit one. Super Admin only. */
+    suspend fun saveAddon(id: String?, input: AddonInput): String =
+        write(addonsPath(id), input, if (id == null) HttpMethod.Post else HttpMethod.Put)
+
+    /** Refused (409) once garages have bought it: mark it inactive instead. Super Admin only. */
+    suspend fun deleteAddon(id: String): String = write<JsonElement>(addonsPath(id), null, HttpMethod.Delete)
+
+    private fun plansPath(id: String?) = "$BASE/plans" + (id?.let { "/${it.encodeURLPathPart()}" } ?: "")
+
+    private fun addonsPath(id: String?) = "$BASE/plans/addons" + (id?.let { "/${it.encodeURLPathPart()}" } ?: "")
+
+    /** The console roles an Admin's access can follow, for the access form. */
+    suspend fun adminOptions(): AdminOptions = call(AdminOptions.serializer(), authenticated = true) {
+        http.get("$BASE/admins/options") { withSession() }
+    }
+
+    /** Change an admin's role and areas. Super Admin only; nobody changes their own role, one Super Admin must remain. */
+    suspend fun updateAdminAccess(id: String, input: AdminAccessInput): String =
+        write("$BASE/admins/${id.encodeURLPathPart()}", input, HttpMethod.Patch)
+
+    /** "active" or "disabled". Disabling signs them out of the console at once. Super Admin only. */
+    suspend fun setAdminStatus(id: String, status: String): String =
+        write("$BASE/admins/${id.encodeURLPathPart()}/status", AdminStatusChange(status))
+
+    /** Clear someone's two-step sign-in (a lost phone); they set it up again at their next sign-in. Super Admin only. */
+    suspend fun resetAdminTwoFactor(id: String, reason: String): String =
+        write("$BASE/admins/${id.encodeURLPathPart()}/reset-two-factor", TwoFactorReset(reason))
 
     /** Switch modules for every garage. Sends allGarages: true, which the server requires for this. */
     suspend fun changeEveryGaragesFeatures(change: FeatureChange): String =

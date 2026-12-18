@@ -21,11 +21,13 @@ Multiplatform with Compose Multiplatform: Android now, iOS later. It is the mobi
 - **App name: CarVolf Console.**
 - This is a separate app from CarVolf BMS (`com.carvolf.carvolfbms`, repository `CarVolf_BMS-App`). Don't mix code
   or screens between them.
-- The server is the web console in `CarVolf/BMS-CarVolf`. **It has no mobile API yet**: today `/api/v1` lives only in
-  `apps/garage`, and console admins must use two-step sign-in, which the copied sign-in can't do. Every console area
-  (`composeApp/.../app/sections/`) shows a "Not Connected Yet" state until its endpoint exists. Design and build the
-  console API there first (bearer sign-in with the TOTP step, platform-admin check on every route, audit log), then
-  the client here. Release builds always use `https://volfconsole.carvolf.com`.
+- The server is `CarVolf/API-CarVolf`: the console API (`/api/console/v1`) lives in `apps/carvolf-api`, over
+  `packages/core`. Its `main` deploys to production as the Vercel project `api-carvolf` (https://api.carvolf.com),
+  so merging there releases. It answers only while `CONSOLE_API_ENABLED=true` is set on that project; otherwise every
+  console route returns 404. `volfconsole.carvolf.com` forwards `/api/*` to it. A new console endpoint is built and
+  merged there first (bearer sign-in with the TOTP step, platform-admin check on every route, audit log), then the
+  client here. An area without its endpoint shows "Not Connected Yet". Release builds always use
+  `https://volfconsole.carvolf.com`.
 - "Open Garage" (support mode) is browser-only by design on the web. Don't bring it to the app.
 - Never show sample data that could pass for real garages, plans or people.
 
@@ -43,12 +45,19 @@ Use Android Studio's bundled JDK and the Android SDK:
 ```bash
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
-./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug :composeApp:compileKotlinIosSimulatorArm64
+./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug
 ```
 
-All three must pass before a change is done. Add or update tests in `shared/src/commonTest` for logic changes.
-CI (`.github/workflows/build.yml`) runs the same three on every pull request to `main`: Android on Linux, the iOS
-compile on macOS. Each PR run also uploads the debug APK.
+Both must pass before a change is done; then commit and push. Add or update tests in `shared/src/commonTest` for
+logic changes. **Skip the iOS build** (owner's rule, 17 Dec 2026): don't run `:composeApp:compileKotlinIosSimulatorArm64`
+and don't add the `ios` label to a pull request. iOS isn't shipped yet.
+CI (`.github/workflows/build.yml`) runs the Android tests and debug build (on Linux) on every pull request to `main`
+and every push to `main`. Actions minutes are limited, and macOS minutes cost 10x, so:
+
+- A pull request compiles for iOS only when it has the `ios` label, which agents leave off. Pushes to `main` and
+  hand-started runs still compile for iOS, so an iOS break shows up there after merge.
+- Draft pull requests and changes that touch only Markdown, `docs/` or `.claude/` run nothing.
+- The debug APK is uploaded only from `main` and hand-started runs, not from pull requests.
 
 To see a console area on a phone or emulator without signing in (debug builds only), pass a `ConsoleSection` name:
 
@@ -72,13 +81,18 @@ The short version:
 4. Status labels and tones come only from `composeApp/.../app/ui/Status.kt` (`Statuses.<group>`), which mirrors the
    web's `status.ts`. A group the web doesn't have yet is a `localStatusGroup` and should be added to the web.
 5. Destructive actions (delete, deactivate, archive, cancel, revert, disconnect) open a `GmConfirmDialog` first.
-6. `GmEmptyState` is a full-height lazy list: never put it inside `GmPageColumn`'s scroll.
-7. Icons come from `GmIcons` (Lucide). A new component goes in `ghostm/components/`, the showcase
+6. Every create action (Add, New, Invite: anything that starts a new record) is a `GmFab`, bottom end, shown only to
+   people who may create. Never an Add button in the top bar, above a list or in a row. On a screen with tabs or
+   filter views, the FAB creates for the current view and hides on views with nothing to create.
+7. `GmEmptyState` is a full-height lazy list: never put it inside `GmPageColumn`'s scroll.
+8. Icons come from `GmIcons` (Lucide). A new component goes in `ghostm/components/`, the showcase
    (`GhostMScreen.kt`) and `docs/design-system.md` in the same change.
 
 ## Git
 
-- Work on a branch, never on `main`. Open a pull request against `main` on `github.com/XCarVolf/CarVolf_Console-App`.
+- Work on a branch, never on `main`. Open a pull request against `main` on `github.com/CarVolf/CarVolf-Console-App`
+  (private, owned by the CarVolf GitHub account since 11 Dec 2026; before that `XCarVolf/CarVolf_Console-App`, which
+  is no longer used).
 - Never force-push and never rewrite pushed history.
 - Never commit `local.properties`, keystores, `google-services.json`, `.env` files or any secret. `local.properties`
   holds the SDK path and debug server settings and stays on each machine.

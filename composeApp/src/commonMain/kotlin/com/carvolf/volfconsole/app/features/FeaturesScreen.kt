@@ -1,11 +1,12 @@
 package com.carvolf.volfconsole.app.features
 
+import com.carvolf.volfconsole.app.ghostm.components.LocalGmBottomBarClearance
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,9 +21,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.carvolf.volfconsole.app.ghostm.GmIcons
 import com.carvolf.volfconsole.app.ghostm.components.GmAlert
+import com.carvolf.volfconsole.app.ghostm.components.GmCard
 import com.carvolf.volfconsole.app.ghostm.components.GmDivider
 import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
-import com.carvolf.volfconsole.app.ghostm.components.GmListRow
 import com.carvolf.volfconsole.app.ghostm.components.GmMenuItem
 import com.carvolf.volfconsole.app.ghostm.components.GmOverflowMenu
 import com.carvolf.volfconsole.app.ghostm.components.GmPage
@@ -43,6 +44,7 @@ import com.carvolf.volfconsole.shared.api.FeatureChange
 import com.carvolf.volfconsole.shared.api.FeatureModule
 import com.carvolf.volfconsole.shared.api.GarageFeatureModule
 import com.carvolf.volfconsole.shared.api.GarageFeatures
+import com.carvolf.volfconsole.shared.api.featureGroups
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -83,7 +85,11 @@ data class FeatureAsk(val key: String, val target: String, val title: String, va
 
 private fun garages(n: Int) = "${formatNumber(n)} ${if (n == 1) "garage" else "garages"}"
 
-/** Every switchable module and how many garages have it on, as the web's Features page; changes apply to every garage. */
+/**
+ * Every switchable module and how many garages have it on, in the side menu's categories, as the web's Garage Features
+ * page. A switch is on when every garage has the module; flipping it turns the module on or off for every garage, after
+ * a confirm that asks why. Reset to Plan stays in the row's menu.
+ */
 @Composable
 fun FeaturesScreen(onBack: () -> Unit, viewModel: FeaturesViewModel = koinViewModel()) {
     val state by viewModel.data.state.collectAsStateWithLifecycle()
@@ -96,18 +102,14 @@ fun FeaturesScreen(onBack: () -> Unit, viewModel: FeaturesViewModel = koinViewMo
     GmPage(toasts = toasts, topBar = { GmTopBar("Features", onBack = onBack) }) { padding ->
         LoadedView(viewModel.data, state, Modifier.padding(padding)) { data ->
             if (data.modules.isEmpty()) return@LoadedView GmEmptyState("No switchable features.", icon = GmIcons.Settings)
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page)) {
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
                 item(key = "note") {
                     GmAlert("Each garage gets its plan's features. A change here applies to every garage; to change one garage, open it from Garages.", Modifier.padding(vertical = GmSpacing.md))
                 }
-                items(data.modules, key = { it.key }) { m ->
-                    GmListRow(
-                        title = m.label,
-                        description = "On for ${formatNumber(m.on)} of ${garages(data.garages)}",
-                        meta = if (m.overridden > 0) "${formatNumber(m.overridden)} ${if (m.overridden == 1) "override" else "overrides"}" else null,
-                        trailing = { EveryGarageMenu(m, data.garages, enabled = !busy && data.garages > 0) { open = it } },
-                    )
-                    GmDivider()
+                featureGroups(data.modules) { it.groupLabel }.forEach { group ->
+                    item(key = "group-${group.label}") {
+                        FeatureCategory(group.label, group.modules) { m -> EveryGarageRow(m, data.garages, enabled = !busy && data.garages > 0) { open = it } }
+                    }
                 }
             }
         }
@@ -115,33 +117,48 @@ fun FeaturesScreen(onBack: () -> Unit, viewModel: FeaturesViewModel = koinViewMo
     open?.let { ask -> FeatureChangeDialog(ask, busy, error, onConfirm = { reason -> viewModel.apply(ask, reason, { error = it }, close) }, onDismiss = close) }
 }
 
+/** One category's modules in a card titled with the category; untitled when the server sends no categories. */
 @Composable
-private fun EveryGarageMenu(m: FeatureModule, n: Int, enabled: Boolean, onAsk: (FeatureAsk) -> Unit) {
-    if (!enabled) return
-    val where = if (n == 1) "the 1 garage" else "all ${garages(n)}"
-    GmOverflowMenu("Change ${m.label} for every garage") { close ->
-        if (m.on < n) {
-            GmMenuItem("Turn On for Every Garage", onClick = {
-                close()
-                onAsk(FeatureAsk(m.key, "on", "Turn ${m.label} on for $where?", "${garages(n - m.on)} that have it off get it."))
-            })
-        }
-        if (m.on > 0) {
-            GmMenuItem("Turn Off for Every Garage", destructive = true, onClick = {
-                close()
-                onAsk(FeatureAsk(m.key, "off", "Turn ${m.label} off for $where?", "${garages(m.on)} that have it on lose it. Their data is kept."))
-            })
-        }
-        if (m.overridden > 0) {
-            GmMenuItem("Reset to Plan for Every Garage", onClick = {
-                close()
-                onAsk(FeatureAsk(m.key, "plan", "Reset ${m.label} to the plan for every garage?", "${garages(m.overridden)} with an override go back to what their plan includes."))
-            })
+private fun <T> FeatureCategory(title: String?, modules: List<T>, row: @Composable (T) -> Unit) {
+    GmCard(Modifier.fillMaxWidth().padding(bottom = GmSpacing.md), title = title, contentPadding = false) {
+        modules.forEachIndexed { i, m ->
+            if (i > 0) GmDivider(inset = true)
+            row(m)
         }
     }
 }
 
-/** One garage's modules: what its plan gives, what CarVolf changed, and the switch. */
+/** A module across every garage: on only when every garage has it, as the web shows it. */
+@Composable
+private fun EveryGarageRow(m: FeatureModule, n: Int, enabled: Boolean, onAsk: (FeatureAsk) -> Unit) {
+    val where = if (n == 1) "the 1 garage" else "all ${garages(n)}"
+    val overrides = if (m.overridden > 0) " · ${formatNumber(m.overridden)} ${if (m.overridden == 1) "override" else "overrides"}" else ""
+    Row(Modifier.fillMaxWidth().padding(horizontal = GmSpacing.rowHorizontal, vertical = GmSpacing.rowVertical), verticalAlignment = Alignment.CenterVertically) {
+        GmSwitch(
+            checked = n > 0 && m.on == n,
+            onCheckedChange = { next ->
+                onAsk(
+                    if (next) FeatureAsk(m.key, "on", "Turn ${m.label} on for $where?", "${garages(n - m.on)} that ${if (n - m.on == 1) "has it off gets" else "have it off get"} it.")
+                    else FeatureAsk(m.key, "off", "Turn ${m.label} off for $where?", "${garages(m.on)} that ${if (m.on == 1) "has it on loses" else "have it on lose"} it. Their data is kept."),
+                )
+            },
+            label = m.label,
+            description = "On for ${formatNumber(m.on)} of ${garages(n)}$overrides",
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        )
+        if (m.overridden > 0 && enabled) {
+            GmOverflowMenu("More for ${m.label}") { close ->
+                GmMenuItem("Reset to Plan for Every Garage", onClick = {
+                    close()
+                    onAsk(FeatureAsk(m.key, "plan", "Reset ${m.label} to the plan for every garage?", "${garages(m.overridden)} with an override ${if (m.overridden == 1) "goes" else "go"} back to what their plan includes."))
+                })
+            }
+        }
+    }
+}
+
+/** One garage's modules in the side menu's categories: what its plan gives, what CarVolf changed, and the switch. */
 @Composable
 fun GarageFeaturesScreen(id: String, onBack: () -> Unit, viewModel: GarageFeaturesViewModel = koinViewModel(key = "features-$id") { parametersOf(id) }) {
     val state by viewModel.data.state.collectAsStateWithLifecycle()
@@ -154,11 +171,15 @@ fun GarageFeaturesScreen(id: String, onBack: () -> Unit, viewModel: GarageFeatur
     val close = { open = null; error = null }
     GmPage(toasts = toasts, topBar = { GmTopBar("Features", onBack = onBack, subtitle = ready?.garage?.name) }) { padding ->
         LoadedView(viewModel.data, state, Modifier.padding(padding)) { data ->
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page)) {
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
                 item(key = "plan") {
                     GmAlert(data.plan?.let { "On the ${it.name} plan. A switch here changes this garage only." } ?: "No plan: only the features CarVolf switched on apply.", Modifier.padding(vertical = GmSpacing.md))
                 }
-                items(data.modules, key = { it.key }) { GarageFeatureRow(it, data, enabled = !busy) { ask -> open = ask }; GmDivider() }
+                featureGroups(data.modules) { it.groupLabel }.forEach { group ->
+                    item(key = "group-${group.label}") {
+                        FeatureCategory(group.label, group.modules) { m -> GarageFeatureRow(m, data, enabled = !busy) { ask -> open = ask } }
+                    }
+                }
             }
         }
     }

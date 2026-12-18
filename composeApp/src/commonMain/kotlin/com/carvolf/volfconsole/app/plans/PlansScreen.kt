@@ -1,5 +1,21 @@
 package com.carvolf.volfconsole.app.plans
 
+import com.carvolf.volfconsole.app.ghostm.components.LocalGmBottomBarClearance
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import com.carvolf.volfconsole.app.ghostm.components.GmFab
+import com.carvolf.volfconsole.app.ghostm.components.GmFabClearance
+import com.carvolf.volfconsole.app.ghostm.components.GmMenuItem
+import com.carvolf.volfconsole.app.ghostm.components.GmOverflowMenu
+import com.carvolf.volfconsole.app.ghostm.components.GmToastHost
+import com.carvolf.volfconsole.app.ui.ActionConfirm
+import com.carvolf.volfconsole.app.ui.ActionError
+import com.carvolf.volfconsole.app.ui.Loaded
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,58 +69,154 @@ private val SUB_FILTERS = listOf("all", "live", "trialing", "active", "past_due"
 /** A lapsed live subscription: the web marks it beside the status. */
 private val lapsedGroup = localStatusGroup("lapsed" to ("Lapsed" tone Tone.Warning))
 
-/** The Plans tab: plans, subscriptions and add-ons. Read only; edits stay on the web. */
+/**
+ * The Plans tab: plans, subscriptions and add-ons. A Super Admin ([superAdmin]) can also add, edit and delete plans and
+ * add-ons; deletes ask first. The server checks the role on every write.
+ */
 @OptIn(FlowPreview::class)
 @Composable
-fun PlansScreen(viewModel: PlansViewModel = koinViewModel()) {
+fun PlansScreen(superAdmin: Boolean = false, viewModel: PlansViewModel = koinViewModel()) {
     val view by viewModel.view.collectAsStateWithLifecycle()
+    val busy by viewModel.actions.busy.collectAsStateWithLifecycle()
+    val toasts = remember { SnackbarHostState() }
+    LaunchedEffect(viewModel) { viewModel.actions.toasts.collect { toasts.showSnackbar(it) } }
     LaunchedEffect(viewModel) {
         snapshotFlow { viewModel.query.text.toString().trim() }.distinctUntilChanged().drop(1).debounce(400).collect { viewModel.subscriptions.reload() }
     }
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = GmSpacing.page).padding(top = GmSpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm),
-        ) {
-            PlansView.entries.forEach { GmFilterChip(it.label, selected = view == it, onClick = { viewModel.show(it) }) }
-        }
-        when (view) {
-            PlansView.Plans, PlansView.Addons -> {
-                val state by viewModel.overview.state.collectAsStateWithLifecycle()
-                LoadedView(viewModel.overview, state) { data -> if (view == PlansView.Plans) PlanList(data) else AddonList(data.addons) }
+    // The open form or confirm, and the server's refusal shown in it.
+    var editing by remember { mutableStateOf<Editing?>(null) }
+    var error by remember { mutableStateOf<ActionError?>(null) }
+    val open = { e: Editing -> error = null; editing = e }
+    val close = { editing = null; error = null }
+    val failed = { e: ActionError -> error = e }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = GmSpacing.page).padding(top = GmSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm),
+            ) {
+                PlansView.entries.forEach { GmFilterChip(it.label, selected = view == it, onClick = { viewModel.show(it) }) }
             }
-            PlansView.Subscriptions -> Subscriptions(viewModel)
+            when (view) {
+                PlansView.Plans, PlansView.Addons -> {
+                    val state by viewModel.overview.state.collectAsStateWithLifecycle()
+                    LoadedView(viewModel.overview, state) { data ->
+                        if (view == PlansView.Plans) {
+                            PlanList(data, superAdmin, onEdit = { open(Editing.PlanForm(it)) }, onDelete = { open(Editing.PlanDelete(it)) })
+                        } else {
+                            AddonList(data.addons, superAdmin, onEdit = { open(Editing.AddonForm(it)) }, onDelete = { open(Editing.AddonDelete(it)) })
+                        }
+                    }
+                }
+                PlansView.Subscriptions -> Subscriptions(viewModel)
+            }
+        }
+        // Plans and add-ons start from the FAB; subscriptions come from garages, so that view has none.
+        val fab = superAdmin && view != PlansView.Subscriptions
+        if (fab) {
+            val plan = view == PlansView.Plans
+            GmFab(
+                if (plan) "Add Plan" else "Add Add-On",
+                onClick = { open(if (plan) Editing.PlanForm(null) else Editing.AddonForm(null)) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(GmSpacing.page).padding(bottom = LocalGmBottomBarClearance.current),
+            )
+        }
+        // Toasts sit above the FAB, as GmPage places them.
+        GmToastHost(
+            toasts,
+            Modifier.align(Alignment.BottomCenter).padding(GmSpacing.page)
+                .padding(bottom = LocalGmBottomBarClearance.current + if (fab) GmFabClearance - GmSpacing.page else GmSpacing.none),
+        )
+    }
+
+    val data = (viewModel.overview.state.collectAsStateWithLifecycle().value as? Loaded.Ready)?.data
+    when (val e = editing) {
+        is Editing.PlanForm -> PlanFormDialog(
+            e.plan,
+            addons = data?.addons.orEmpty(),
+            nextSortOrder = (data?.plans?.maxOfOrNull { it.sortOrder } ?: 0) + 1,
+            busy = busy,
+            error = error,
+            onSave = { viewModel.savePlan(e.plan?.id, it, failed, close) },
+            onDismiss = close,
+        )
+        is Editing.AddonForm -> AddonFormDialog(e.addon, busy, error, onSave = { viewModel.saveAddon(e.addon?.id, it, failed, close) }, onDismiss = close)
+        is Editing.PlanDelete -> ActionConfirm(
+            title = "Delete ${e.plan.name}?",
+            description = if (e.plan.liveGarages > 0) {
+                "${formatNumber(e.plan.liveGarages)} ${if (e.plan.liveGarages == 1) "garage is" else "garages are"} on it, so it can't be deleted. Move them to another plan first, or set it Inactive."
+            } else {
+                "New garages can no longer choose it. If garages used it before, it is kept for their past subscriptions."
+            },
+            confirmLabel = "Delete Plan",
+            busy = busy,
+            error = error,
+            onConfirm = { viewModel.deletePlan(e.plan.id, failed, close) },
+            onDismiss = close,
+            destructive = true,
+        )
+        is Editing.AddonDelete -> ActionConfirm(
+            title = "Delete ${e.addon.name}?",
+            description = "Plans stop offering it. An add-on garages have bought can't be deleted: mark it inactive instead.",
+            confirmLabel = "Delete Add-On",
+            busy = busy,
+            error = error,
+            onConfirm = { viewModel.deleteAddon(e.addon.id, failed, close) },
+            onDismiss = close,
+            destructive = true,
+        )
+        null -> Unit
+    }
+}
+
+/** What is open: a form (null to add) or a delete confirm. */
+private sealed interface Editing {
+    class PlanForm(val plan: PlanItem?) : Editing
+    class AddonForm(val addon: AddonItem?) : Editing
+    class PlanDelete(val plan: PlanItem) : Editing
+    class AddonDelete(val addon: AddonItem) : Editing
+}
+
+@Composable
+private fun PlanList(data: PlansOverview, superAdmin: Boolean, onEdit: (PlanItem) -> Unit, onDelete: (PlanItem) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        if (data.plans.isEmpty()) {
+            GmEmptyState(if (superAdmin) "No plans yet. Add the first one." else "No plans yet.", icon = GmIcons.Package)
+            return@Column
+        }
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = (if (superAdmin) GmFabClearance else GmSpacing.none) + LocalGmBottomBarClearance.current)) {
+            item(key = "totals") {
+                val t = data.totals
+                GmStatGrid(Modifier.padding(vertical = GmSpacing.md), content = listOf(
+                    { m -> GmStatCard("Live Subscriptions", formatNumber(t.live), m) },
+                    { m -> GmStatCard("In Trial", formatNumber(t.trialing), m) },
+                    { m -> GmStatCard("Past Due", formatNumber(t.pastDue), m) },
+                    { m -> GmStatCard("MRR", formatRupees(t.mrr), m, hint = if (t.unpriced > 0) "${formatNumber(t.unpriced)} without a price" else null) },
+                ))
+            }
+            items(data.plans, key = { it.id }) { plan ->
+                PlanCard(plan, onEdit = if (superAdmin) ({ onEdit(plan) }) else null, onDelete = if (superAdmin) ({ onDelete(plan) }) else null)
+            }
         }
     }
 }
 
 @Composable
-private fun PlanList(data: PlansOverview) {
-    if (data.plans.isEmpty()) return GmEmptyState("No plans yet. Create them in the console on the web.", icon = GmIcons.Package)
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page)) {
-        item(key = "totals") {
-            val t = data.totals
-            GmStatGrid(Modifier.padding(vertical = GmSpacing.md), content = listOf(
-                { m -> GmStatCard("Live Subscriptions", formatNumber(t.live), m) },
-                { m -> GmStatCard("In Trial", formatNumber(t.trialing), m) },
-                { m -> GmStatCard("Past Due", formatNumber(t.pastDue), m) },
-                { m -> GmStatCard("MRR", formatRupees(t.mrr), m, hint = if (t.unpriced > 0) "${formatNumber(t.unpriced)} without a price" else null) },
-            ))
-        }
-        items(data.plans, key = { it.id }) { PlanCard(it) }
-    }
-}
-
-@Composable
-private fun PlanCard(plan: PlanItem) {
+private fun PlanCard(plan: PlanItem, onEdit: (() -> Unit)?, onDelete: (() -> Unit)?) {
     GmCard(
         Modifier.fillMaxWidth().padding(bottom = GmSpacing.md),
         title = plan.name,
         description = plan.description,
+        onClick = onEdit,
         headerAction = {
-            Row(horizontalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(GmSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
                 if (plan.isPopular) GmStatusBadge(Statuses.planBadge.label("popular"), Statuses.planBadge.tone("popular"))
                 GmStatusBadge(Statuses.activeState.label(if (plan.isActive) "active" else "inactive"), Statuses.activeState.tone(if (plan.isActive) "active" else "inactive"))
+                if (onEdit != null && onDelete != null) GmOverflowMenu("More for ${plan.name}") { close ->
+                    GmMenuItem("Edit Plan", leadingIcon = GmIcons.Pencil, onClick = { close(); onEdit() })
+                    GmMenuItem("Delete Plan", destructive = true, leadingIcon = GmIcons.Trash, onClick = { close(); onDelete() })
+                }
             }
         },
     ) {
@@ -125,17 +237,29 @@ private fun PlanCard(plan: PlanItem) {
 private fun limit(value: Int?) = value?.let(::formatNumber) ?: "Unlimited"
 
 @Composable
-private fun AddonList(addons: List<AddonItem>) {
-    if (addons.isEmpty()) return GmEmptyState("No add-ons yet. Create them in the console on the web.", icon = GmIcons.Package)
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page)) {
-        items(addons, key = { it.id }) { a ->
-            GmListRow(
-                title = a.name,
-                description = "${formatRupees(a.price)} per ${a.unit.replace('_', ' ')}",
-                meta = "${formatNumber(a.garages)} ${if (a.garages == 1) "garage" else "garages"}",
-                titleTrailing = { GmStatusBadge(Statuses.activeState.label(if (a.isActive) "active" else "inactive"), Statuses.activeState.tone(if (a.isActive) "active" else "inactive")) },
-            )
-            GmDivider()
+private fun AddonList(addons: List<AddonItem>, superAdmin: Boolean, onEdit: (AddonItem) -> Unit, onDelete: (AddonItem) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        if (addons.isEmpty()) {
+            GmEmptyState(if (superAdmin) "No add-ons yet. Add the first one." else "No add-ons yet.", icon = GmIcons.Package)
+            return@Column
+        }
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = (if (superAdmin) GmFabClearance else GmSpacing.none) + LocalGmBottomBarClearance.current)) {
+            items(addons, key = { it.id }) { a ->
+                GmListRow(
+                    title = a.name,
+                    description = "${formatRupees(a.price)} ${addonUnitLabel(a.unit).lowercase()}",
+                    meta = "${formatNumber(a.garages)} ${if (a.garages == 1) "garage" else "garages"}",
+                    titleTrailing = { GmStatusBadge(Statuses.activeState.label(if (a.isActive) "active" else "inactive"), Statuses.activeState.tone(if (a.isActive) "active" else "inactive")) },
+                    onClick = if (superAdmin) ({ onEdit(a) }) else null,
+                    trailing = if (superAdmin) ({
+                        GmOverflowMenu("More for ${a.name}") { close ->
+                            // As on the web: one garages have bought can't be deleted.
+                            GmMenuItem("Delete Add-On", destructive = true, leadingIcon = GmIcons.Trash, enabled = a.garages == 0, onClick = { close(); onDelete(a) })
+                        }
+                    }) else null,
+                )
+                GmDivider()
+            }
         }
     }
 }

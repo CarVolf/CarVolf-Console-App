@@ -42,6 +42,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,12 +57,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.carvolf.volfconsole.app.ghostm.GmIcons
 import com.carvolf.volfconsole.app.ghostm.GmTheme
 import com.carvolf.volfconsole.app.ghostm.tokens.GmControlSize
+import com.carvolf.volfconsole.app.ghostm.tokens.GmElevation
 import com.carvolf.volfconsole.app.ghostm.tokens.GmIconSize
 import com.carvolf.volfconsole.app.ghostm.tokens.GmMotion
 import com.carvolf.volfconsole.app.ghostm.tokens.GmRadius
@@ -106,23 +109,26 @@ private fun UnderlineTabs(tabs: List<GmTab>, selectedIndex: Int, onSelect: (Int)
     val x by animateDpAsState(target?.first ?: 0.dp, tween(GmMotion.medium, easing = GmMotion.easeOut))
     val w by animateDpAsState(target?.second ?: 0.dp, tween(GmMotion.medium, easing = GmMotion.easeOut))
     Box(modifier.fillMaxWidth().background(colors.surface)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()) {
-            tabs.forEachIndexed { index, tab ->
-                val selected = index == selectedIndex
-                Box(
-                    Modifier
-                        .heightIn(min = GmControlSize.lg)
-                        .onGloballyPositioned { with(density) { bounds[index] = it.positionInParent().x.toDp() to it.size.width.toDp() } }
-                        .selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
-                        .padding(horizontal = GmSpacing.lg),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    TabLabel(tab, if (selected) colors.primary else colors.textMuted)
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().hairlineHeight().background(colors.border))
+        // The bar scrolls with the tabs, so it stays under the active one when the row is scrolled.
+        Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            Row(Modifier.selectableGroup()) {
+                tabs.forEachIndexed { index, tab ->
+                    val selected = index == selectedIndex
+                    Box(
+                        Modifier
+                            .heightIn(min = GmControlSize.lg)
+                            .onGloballyPositioned { with(density) { bounds[index] = it.positionInParent().x.toDp() to it.size.width.toDp() } }
+                            .selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
+                            .padding(horizontal = GmSpacing.lg),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TabLabel(tab, if (selected) colors.primary else colors.textMuted)
+                    }
                 }
             }
+            if (target != null) Box(Modifier.align(Alignment.BottomStart).offset(x = x).width(w).height(GmStroke.focus).background(colors.primary))
         }
-        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(GmStroke.hairline).background(colors.border))
-        if (target != null) Box(Modifier.align(Alignment.BottomStart).offset(x = x).width(w).height(GmStroke.focus).background(colors.primary))
     }
 }
 
@@ -157,8 +163,16 @@ private fun TabLabel(tab: GmTab, color: androidx.compose.ui.graphics.Color) {
 }
 
 /**
+ * Screens show no heading: the bottom navigation and the screen's own content say where you are. Set to true to
+ * bring back the title and subtitle text in every [GmTopBar].
+ */
+private const val SHOW_SCREEN_TITLES = false
+
+/**
  * The screen's top bar: surface fill, a hairline under it (none when [GmTabs] follow and draw their own),
- * an optional Back button, the title, and up to two actions at the end (more go in a GmOverflowMenu).
+ * an optional Back button and up to two actions at the end (more go in a GmOverflowMenu). The title and
+ * subtitle are not drawn (see [SHOW_SCREEN_TITLES]); [title] still names the screen for screen readers. With
+ * no Back button and no actions the bar has no height.
  */
 @Composable
 fun GmTopBar(
@@ -171,13 +185,13 @@ fun GmTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = GmTheme.colors
-    Column(modifier.fillMaxWidth().background(colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+    Column(modifier.fillMaxWidth().background(colors.surface).windowInsetsPadding(WindowInsets.statusBars).semantics { paneTitle = title }) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = if (onBack != null) GmSpacing.xs else GmSpacing.page, end = GmSpacing.xs),
+            Modifier.fillMaxWidth().heightIn(min = if (onBack != null) 56.dp else 0.dp).padding(start = if (onBack != null) GmSpacing.xs else GmSpacing.page, end = GmSpacing.page),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) GmIconButton(GmIcons.ArrowLeft, "Back", onClick = onBack)
-            Column(Modifier.weight(1f).padding(start = if (onBack != null) GmSpacing.xs else 0.dp)) {
+            if (SHOW_SCREEN_TITLES) Column(Modifier.weight(1f).padding(start = if (onBack != null) GmSpacing.xs else 0.dp)) {
                 Text(
                     title,
                     style = if (monoTitle) GmType.codeLarge else GmType.h3,
@@ -187,10 +201,10 @@ fun GmTopBar(
                     modifier = Modifier.semantics { heading() },
                 )
                 if (subtitle != null) Text(subtitle, style = GmType.bodySmall, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            } else Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically, content = actions)
         }
-        if (divider) Box(Modifier.fillMaxWidth().height(GmStroke.hairline).background(colors.border))
+        if (divider) Box(Modifier.fillMaxWidth().hairlineHeight().background(colors.border))
     }
 }
 
@@ -226,7 +240,7 @@ fun GmBottomNav(items: List<GmNavItem>, selectedIndex: Int, onSelect: (Int) -> U
         val shape = NotchedBarShape(center, NavBubble / 2 + NavBubbleGap, NavShoulder)
         Box(
             Modifier.align(Alignment.BottomStart).fillMaxWidth().height(NavBarHeight)
-                .shadow(6.dp, shape)
+                .shadow(GmElevation.floating, shape)
                 .background(colors.surface, shape)
                 .border(GmStroke.hairline, colors.border, shape),
         )
@@ -236,7 +250,7 @@ fun GmBottomNav(items: List<GmNavItem>, selectedIndex: Int, onSelect: (Int) -> U
             Box(
                 Modifier.offset(x = center - NavBubble / 2)
                     .size(NavBubble)
-                    .shadow(4.dp, CircleShape)
+                    .shadow(GmElevation.nav, CircleShape)
                     .background(colors.surface, CircleShape)
                     .border(GmStroke.hairline, colors.border, CircleShape),
                 contentAlignment = Alignment.Center,
@@ -246,7 +260,12 @@ fun GmBottomNav(items: List<GmNavItem>, selectedIndex: Int, onSelect: (Int) -> U
             items.forEachIndexed { index, item ->
                 val selected = index == selectedIndex
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
+                    Modifier.weight(1f).fillMaxHeight()
+                        .selectable(
+                            selected = selected, interactionSource = null,
+                            indication = ripple(bounded = false, radius = GmControlSize.lg / 2),
+                            role = Role.Tab, onClick = { onSelect(index) },
+                        )
                         .padding(bottom = GmSpacing.sm),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Bottom,
