@@ -3,21 +3,42 @@ package com.carvolf.volfconsole.app.master
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.carvolf.volfconsole.app.ghostm.GmIcons
 
+/** The web's master groups, the top row of tabs on Master Data. */
+enum class MasterGroup(val title: String, val icon: ImageVector) {
+    Vehicles("Vehicles", GmIcons.Car),
+    Services("Services", GmIcons.Wrench),
+    Parts("Parts", GmIcons.Package),
+    Locations("Locations", GmIcons.MapPin),
+}
+
 /**
- * The master lists the app shows, as the web's /admin/master pages. [path] is the API route group
- * (/master/{path}/search) and [kind] the list within it; [area] is the console area that opens it. Services are one
- * screen of their own ([MasterList.Services]).
+ * The master lists the app shows, as the web's /admin/master pages, each under its [group] with a short [tab] label for
+ * the second row of tabs. [path] is the API route group (/master/{path}/search) and [kind] the list within it; [area] is
+ * the console area that opens it. Service categories and facilities come together from /master/services; single
+ * services have no console endpoint yet ([connected] false).
  */
-enum class MasterList(val title: String, val description: String, val group: String, val area: String, val path: String, val kind: String, val icon: ImageVector) {
-    Makes("Makes", "Vehicle makes and their segment.", "Vehicles", "vehicle_master", "vehicles", "makes", GmIcons.Car),
-    Models("Models", "Models under each make.", "Vehicles", "vehicle_master", "vehicles", "models", GmIcons.Car),
-    Variants("Variants", "Fuel, transmission and engine for each model.", "Vehicles", "vehicle_master", "vehicles", "variants", GmIcons.Car),
-    Services("Services & Facilities", "Service categories and branch facilities.", "Services", "service_master", "services", "", GmIcons.Wrench),
-    PartCategories("Part Categories", "HSN code and GST rate for each category.", "Parts", "parts_master", "parts", "categories", GmIcons.Package),
-    PartBrands("Part Brands", "OEM and aftermarket brands.", "Parts", "parts_master", "parts", "brands", GmIcons.Package),
-    Inventory("Inventory Master", "Parts garages can add from CarVolf's catalogue.", "Parts", "parts_master", "parts", "inventory", GmIcons.Package),
-    States("States", "States and union territories, with GST codes.", "Locations", "locations", "locations", "states", GmIcons.MapPin),
-    Cities("Cities", "Cities under each state.", "Locations", "locations", "locations", "cities", GmIcons.MapPin),
+enum class MasterList(
+    val title: String,
+    val tab: String,
+    val description: String,
+    val group: MasterGroup,
+    val area: String,
+    val path: String,
+    val kind: String,
+    val icon: ImageVector,
+    val connected: Boolean = true,
+) {
+    Makes("Makes", "Makes", "Vehicle makes and their segment.", MasterGroup.Vehicles, "vehicle_master", "vehicles", "makes", GmIcons.Car),
+    Models("Models", "Models", "Models under each make.", MasterGroup.Vehicles, "vehicle_master", "vehicles", "models", GmIcons.Car),
+    Variants("Variants", "Variants", "Fuel, transmission and engine for each model.", MasterGroup.Vehicles, "vehicle_master", "vehicles", "variants", GmIcons.Car),
+    ServiceCategories("Service Categories", "Categories", "Service categories, with the services under each.", MasterGroup.Services, "service_master", "services", "categories", GmIcons.Wrench),
+    Services("Services", "Services", "Services offered across garages, with their default price and time.", MasterGroup.Services, "service_master", "services", "services", GmIcons.Wrench, connected = false),
+    Facilities("Facilities", "Facilities", "Facilities garages can list on their branches.", MasterGroup.Services, "service_master", "services", "facilities", GmIcons.Wrench),
+    PartCategories("Part Categories", "Categories", "HSN code and GST rate for each category.", MasterGroup.Parts, "parts_master", "parts", "categories", GmIcons.Package),
+    PartBrands("Part Brands", "Brands", "OEM and aftermarket brands.", MasterGroup.Parts, "parts_master", "parts", "brands", GmIcons.Package),
+    Inventory("Inventory Master", "Inventory", "Parts garages can add from CarVolf's catalogue.", MasterGroup.Parts, "parts_master", "parts", "inventory", GmIcons.Package),
+    States("States", "States", "States and union territories, with GST codes.", MasterGroup.Locations, "locations", "locations", "states", GmIcons.MapPin),
+    Cities("Cities", "Cities", "Cities under each state.", MasterGroup.Locations, "locations", "locations", "cities", GmIcons.MapPin),
     ;
 
     fun openTo(granted: List<String>?) = granted == null || area in granted
@@ -34,7 +55,9 @@ enum class MasterList(val title: String, val description: String, val group: Str
             Makes -> "Make"
             Models -> "Model"
             Variants -> "Variant"
+            ServiceCategories -> "Category"
             Services -> "Service"
+            Facilities -> "Facility"
             PartCategories -> "Category"
             PartBrands -> "Brand"
             Inventory -> "Item"
