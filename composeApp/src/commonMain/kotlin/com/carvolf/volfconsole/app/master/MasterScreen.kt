@@ -31,7 +31,7 @@ fun MasterScreen(areas: List<String>?, superAdmin: Boolean = false) {
     val states = rememberSaveableStateHolder()
     Column(Modifier.fillMaxSize()) {
         GmTabs(groups.keys.map { GmTab(it.title) }, groups.keys.indexOf(group), onSelect = { groupName = groups.keys.elementAt(it).name })
-        states.SaveableStateProvider(group.name) {
+        states.SaveableStateProvider("group:${group.name}") {
             val lists = groups.getValue(group)
             var listName by rememberSaveable { mutableStateOf(lists.first().name) }
             val list = lists.firstOrNull { it.name == listName } ?: lists.first()
@@ -44,7 +44,8 @@ fun MasterScreen(areas: List<String>?, superAdmin: Boolean = false) {
                     style = TabStyle.Segmented,
                 )
             }
-            states.SaveableStateProvider(list.name) {
+            // Prefixed keys: a group and a list can share a name (Services).
+            states.SaveableStateProvider("list:${list.name}") {
                 when {
                     !list.connected -> NotConnectedMasterContent(list)
                     list.group == MasterGroup.Services -> ServicesMasterContent(list)
