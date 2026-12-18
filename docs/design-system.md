@@ -113,7 +113,7 @@ H5 and H6 are not defined: a phone screen has no use for six heading levels, and
 | `GmIconSize` | `xs 14`, `sm 16`, `md 20`, `lg 24`, `xl 40` |
 | `GmElevation` | `none`, `nav 1dp` (the bottom navigation's raised circle, a thin shadow; the bar has none), `overlay 6dp` (menus), `floating 6dp` (FAB), `modal 12dp` (dialogs, sheets) |
 | `GmMotion` | `fast 120ms` (press, colour), `medium 180ms` (tabs, switch), `slow 200ms` (overlays, sliding highlight), `chart 900ms` (bars grow in, `chartDelay 80` + `chartStagger 60` per bar); easings `easeOut` (standard), `easeExit`, `easeEmphasized` |
-| `GmLayout` | `compact 600dp`, `expanded 840dp`, `contentMaxWidth 840`, `formMaxWidth 560`, `dialogMaxWidth 480`, `signInHeroHeight 194` and `signInLogoWidth 152` (the sign-in hero band and its wordmark) |
+| `GmLayout` | `compact 600dp`, `expanded 840dp`, `contentMaxWidth 840`, `formMaxWidth 560`, `dialogMaxWidth 480`, `signInHeroHeight 194` and `signInLogoWidth 152` (the sign-in hero band and its wordmark), `topBarLogoWidth 112` (the wordmark in the console top bar) |
 
 Z-order needs no tokens in Compose: dialogs, sheets, menus and toasts are windows or popups and always sit above the page.
 
@@ -165,7 +165,7 @@ Z-order needs no tokens in Compose: dialogs, sheets, menus and toasts are window
 | `GmToastHost` | `.cn-toast` | through `GmPage(toasts = …)` |
 | `GmPage`, `GmPageColumn`, `GmActionBar` | page layout | top bar, bottom bar, toasts; content capped at 840dp and centred; `drawBehindBottomBar` runs the content on under a see-through bottom bar |
 | `BrandLogo` | `<Logo>` | follows light/dark |
-| `BrandBadge` | app icon | the round CarVolf Console badge (wolf, wordmark, CONSOLE on its own dark circle), from `tokens/BadgeVector.kt`; fixed colours, square, at least 40dp. The right corner of the console top bar |
+| `BrandBadge` | app icon | the round CarVolf Console badge (wolf, wordmark, CONSOLE on its own dark circle), from `tokens/BadgeVector.kt`; fixed colours, square, at least 40dp. Not on screens for now: the console top bar uses `BrandLogo` |
 
 Example:
 
@@ -203,7 +203,7 @@ The app is designed and checked at 360dp (phone), 600dp (small tablet: the gate 
 - **Tabs:** underline tabs scroll sideways when they don't fit; segmented tabs share the width.
 - **Buttons:** sticky action bars split the width equally; `fullWidth` on phones for a form's main action.
 - **Dialogs and sheets:** dialogs keep a 16dp margin on phones; sheets are full width.
-- **Navigation:** `GmBottomNav` with one tab per console area the admin may open (`ConsoleSection.tabs`) and Account, five at most. Tab pages run behind it (`GmPage(drawBehindBottomBar = true)` in `App.kt`). Above the tabs, the console's top bar (`ConsoleTopBar` in `App.kt`) shows the tab's name on the left and `BrandBadge` in the right corner. `GmTopBar` draws no titles (`SHOW_SCREEN_TITLES` in `Navigation.kt`, as in CarVolf BMS) but still names each screen for screen readers. Screens opened from a tab keep their own Back `GmTopBar`. `GmAppBar` and `GmNavDrawer` (the web's side menu) stay in the library for a later tablet layout.
+- **Navigation:** `GmBottomNav` with one tab per console area the admin may open (`ConsoleSection.tabs`) and Account, five at most. Tab pages run behind it (`GmPage(drawBehindBottomBar = true)` in `App.kt`). Above the tabs, the console's top bar (`ConsoleTopBar` in `App.kt`) shows the `BrandLogo` wordmark in the left corner (`GmLayout.topBarLogoWidth`, 112dp); the tab's name is not drawn (the bottom navigation shows it) but names the screen for screen readers. A tab whose first row is `GmTabs` (Master Data: one underline tab per list, scrolling sideways) drops the top bar's hairline. `GmTopBar` draws no titles (`SHOW_SCREEN_TITLES` in `Navigation.kt`, as in CarVolf BMS) but still names each screen for screen readers. Screens opened from a tab keep their own Back `GmTopBar`. `GmAppBar` and `GmNavDrawer` (the web's side menu) stay in the library for a later tablet layout.
 
 ## Accessibility
 

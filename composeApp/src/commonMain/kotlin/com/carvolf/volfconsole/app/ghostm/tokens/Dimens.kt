@@ -154,6 +154,8 @@ object GmLayout {
     /** The sign-in screen's hero photo band, and the wordmark on it. */
     val signInHeroHeight = 194.dp
     val signInLogoWidth = 152.dp
+    /** The wordmark in the left corner of the console's top bar: BrandLogo's minimum width. */
+    val topBarLogoWidth = 112.dp
     /** Dialogs. */
     val dialogMaxWidth = 480.dp
     /** Menus: Material 3 keeps them between 112 and 280dp; ours start at 200 so labels never touch the edge. */

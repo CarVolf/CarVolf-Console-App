@@ -118,23 +118,26 @@ private fun UnderlineTabs(tabs: List<GmTab>, selectedIndex: Int, onSelect: (Int)
     val x by animateDpAsState(target?.first ?: 0.dp, tween(GmMotion.medium, easing = GmMotion.easeOut))
     val w by animateDpAsState(target?.second ?: 0.dp, tween(GmMotion.medium, easing = GmMotion.easeOut))
     Box(modifier.fillMaxWidth().background(colors.surface)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()) {
-            tabs.forEachIndexed { index, tab ->
-                val selected = index == selectedIndex
-                Box(
-                    Modifier
-                        .heightIn(min = GmControlSize.lg)
-                        .onGloballyPositioned { with(density) { bounds[index] = it.positionInParent().x.toDp() to it.size.width.toDp() } }
-                        .selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
-                        .padding(horizontal = GmSpacing.lg),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    TabLabel(tab, if (selected) colors.primary else colors.textMuted)
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().hairlineHeight().background(colors.border))
+        // The bar scrolls with the tabs, so it stays under the active one when the row is scrolled.
+        Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            Row(Modifier.selectableGroup()) {
+                tabs.forEachIndexed { index, tab ->
+                    val selected = index == selectedIndex
+                    Box(
+                        Modifier
+                            .heightIn(min = GmControlSize.lg)
+                            .onGloballyPositioned { with(density) { bounds[index] = it.positionInParent().x.toDp() to it.size.width.toDp() } }
+                            .selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
+                            .padding(horizontal = GmSpacing.lg),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TabLabel(tab, if (selected) colors.primary else colors.textMuted)
+                    }
                 }
             }
+            if (target != null) Box(Modifier.align(Alignment.BottomStart).offset(x = x).width(w).height(GmStroke.focus).background(colors.primary))
         }
-        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().hairlineHeight().background(colors.border))
-        if (target != null) Box(Modifier.align(Alignment.BottomStart).offset(x = x).width(w).height(GmStroke.focus).background(colors.primary))
     }
 }
 
