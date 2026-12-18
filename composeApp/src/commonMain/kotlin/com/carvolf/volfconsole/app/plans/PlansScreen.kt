@@ -8,8 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import com.carvolf.volfconsole.app.ghostm.components.ButtonSize
-import com.carvolf.volfconsole.app.ghostm.components.GmButton
+import com.carvolf.volfconsole.app.ghostm.components.GmFab
+import com.carvolf.volfconsole.app.ghostm.components.GmFabClearance
 import com.carvolf.volfconsole.app.ghostm.components.GmMenuItem
 import com.carvolf.volfconsole.app.ghostm.components.GmOverflowMenu
 import com.carvolf.volfconsole.app.ghostm.components.GmToastHost
@@ -103,16 +103,31 @@ fun PlansScreen(superAdmin: Boolean = false, viewModel: PlansViewModel = koinVie
                     val state by viewModel.overview.state.collectAsStateWithLifecycle()
                     LoadedView(viewModel.overview, state) { data ->
                         if (view == PlansView.Plans) {
-                            PlanList(data, superAdmin, onAdd = { open(Editing.PlanForm(null)) }, onEdit = { open(Editing.PlanForm(it)) }, onDelete = { open(Editing.PlanDelete(it)) })
+                            PlanList(data, superAdmin, onEdit = { open(Editing.PlanForm(it)) }, onDelete = { open(Editing.PlanDelete(it)) })
                         } else {
-                            AddonList(data.addons, superAdmin, onAdd = { open(Editing.AddonForm(null)) }, onEdit = { open(Editing.AddonForm(it)) }, onDelete = { open(Editing.AddonDelete(it)) })
+                            AddonList(data.addons, superAdmin, onEdit = { open(Editing.AddonForm(it)) }, onDelete = { open(Editing.AddonDelete(it)) })
                         }
                     }
                 }
                 PlansView.Subscriptions -> Subscriptions(viewModel)
             }
         }
-        GmToastHost(toasts, Modifier.align(Alignment.BottomCenter).padding(GmSpacing.page).padding(bottom = LocalGmBottomBarClearance.current))
+        // Plans and add-ons start from the FAB; subscriptions come from garages, so that view has none.
+        val fab = superAdmin && view != PlansView.Subscriptions
+        if (fab) {
+            val plan = view == PlansView.Plans
+            GmFab(
+                if (plan) "Add Plan" else "Add Add-On",
+                onClick = { open(if (plan) Editing.PlanForm(null) else Editing.AddonForm(null)) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(GmSpacing.page).padding(bottom = LocalGmBottomBarClearance.current),
+            )
+        }
+        // Toasts sit above the FAB, as GmPage places them.
+        GmToastHost(
+            toasts,
+            Modifier.align(Alignment.BottomCenter).padding(GmSpacing.page)
+                .padding(bottom = LocalGmBottomBarClearance.current + if (fab) GmFabClearance - GmSpacing.page else GmSpacing.none),
+        )
     }
 
     val data = (viewModel.overview.state.collectAsStateWithLifecycle().value as? Loaded.Ready)?.data
@@ -163,23 +178,14 @@ private sealed interface Editing {
     class AddonDelete(val addon: AddonItem) : Editing
 }
 
-/** The Add button above a list, for Super Admins. */
 @Composable
-private fun AddRow(label: String, onAdd: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = GmSpacing.page).padding(top = GmSpacing.md), horizontalArrangement = Arrangement.End) {
-        GmButton(label, onClick = onAdd, size = ButtonSize.Small, leadingIcon = GmIcons.Plus)
-    }
-}
-
-@Composable
-private fun PlanList(data: PlansOverview, superAdmin: Boolean, onAdd: () -> Unit, onEdit: (PlanItem) -> Unit, onDelete: (PlanItem) -> Unit) {
+private fun PlanList(data: PlansOverview, superAdmin: Boolean, onEdit: (PlanItem) -> Unit, onDelete: (PlanItem) -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        if (superAdmin) AddRow("Add Plan", onAdd)
         if (data.plans.isEmpty()) {
             GmEmptyState(if (superAdmin) "No plans yet. Add the first one." else "No plans yet.", icon = GmIcons.Package)
             return@Column
         }
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = (if (superAdmin) GmFabClearance else GmSpacing.none) + LocalGmBottomBarClearance.current)) {
             item(key = "totals") {
                 val t = data.totals
                 GmStatGrid(Modifier.padding(vertical = GmSpacing.md), content = listOf(
@@ -231,14 +237,13 @@ private fun PlanCard(plan: PlanItem, onEdit: (() -> Unit)?, onDelete: (() -> Uni
 private fun limit(value: Int?) = value?.let(::formatNumber) ?: "Unlimited"
 
 @Composable
-private fun AddonList(addons: List<AddonItem>, superAdmin: Boolean, onAdd: () -> Unit, onEdit: (AddonItem) -> Unit, onDelete: (AddonItem) -> Unit) {
+private fun AddonList(addons: List<AddonItem>, superAdmin: Boolean, onEdit: (AddonItem) -> Unit, onDelete: (AddonItem) -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        if (superAdmin) AddRow("Add Add-On", onAdd)
         if (addons.isEmpty()) {
             GmEmptyState(if (superAdmin) "No add-ons yet. Add the first one." else "No add-ons yet.", icon = GmIcons.Package)
             return@Column
         }
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = (if (superAdmin) GmFabClearance else GmSpacing.none) + LocalGmBottomBarClearance.current)) {
             items(addons, key = { it.id }) { a ->
                 GmListRow(
                     title = a.name,

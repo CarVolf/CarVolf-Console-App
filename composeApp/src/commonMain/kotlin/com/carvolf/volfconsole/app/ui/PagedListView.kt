@@ -26,6 +26,7 @@ import com.carvolf.volfconsole.app.ghostm.components.GmAlert
 import com.carvolf.volfconsole.app.ghostm.components.GmButton
 import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
 import com.carvolf.volfconsole.app.ghostm.components.GmErrorState
+import com.carvolf.volfconsole.app.ghostm.components.GmFabClearance
 import com.carvolf.volfconsole.app.ghostm.components.GmListSkeleton
 import com.carvolf.volfconsole.app.ghostm.components.GmSpinner
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
@@ -34,6 +35,7 @@ import com.carvolf.volfconsole.app.ghostm.tokens.Tone
 /**
  * A [PagedList] on screen: skeleton on first load, error with Try Again, [empty] when there are no rows, otherwise
  * [header] then one [row] per item, loading the next page near the end. Pull to refresh throughout.
+ * [fabClearance]: true on a screen with a [GmFab], so the last row can scroll clear of the button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,6 +47,7 @@ fun <T> PagedListView(
     emptyIcon: ImageVector,
     modifier: Modifier = Modifier,
     header: LazyListScope.() -> Unit = {},
+    fabClearance: Boolean = false,
     row: @Composable (T) -> Unit,
 ) {
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = list::refresh, modifier = modifier.fillMaxSize()) {
@@ -58,7 +61,7 @@ fun <T> PagedListView(
                     derivedStateOf { lazy.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= lazy.layoutInfo.totalItemsCount - 4 } ?: false }
                 }
                 LaunchedEffect(nearEnd) { if (nearEnd) list.loadMore() }
-                LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), state = lazy, contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
+                LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), state = lazy, contentPadding = PaddingValues(bottom = (if (fabClearance) GmFabClearance else GmSpacing.none) + LocalGmBottomBarClearance.current)) {
                     header()
                     items(state.items, key = key) { row(it) }
                     item(key = "footer") {

@@ -18,11 +18,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.carvolf.volfconsole.app.ghostm.GmIcons
-import com.carvolf.volfconsole.app.ghostm.components.ButtonSize
-import com.carvolf.volfconsole.app.ghostm.components.GmButton
 import com.carvolf.volfconsole.app.ghostm.components.GmCard
 import com.carvolf.volfconsole.app.ghostm.components.GmDivider
 import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
+import com.carvolf.volfconsole.app.ghostm.components.GmFab
 import com.carvolf.volfconsole.app.ghostm.components.GmListRow
 import com.carvolf.volfconsole.app.ghostm.components.GmMenuItem
 import com.carvolf.volfconsole.app.ghostm.components.GmOverflowMenu
@@ -48,7 +47,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * One master list: search, the area's counts, then the rows. In [MasterList.editable] lists, Add opens the form and a
+ * One master list: search, the area's counts, then the rows. In [MasterList.editable] lists, the FAB opens the form and a
  * row opens it to edit; a Super Admin ([superAdmin]) also gets Delete, behind a confirm. The server checks both again.
  */
 @OptIn(FlowPreview::class)
@@ -76,11 +75,8 @@ fun MasterListScreen(
     val noun = list.noun
     GmPage(
         toasts = toasts,
-        topBar = {
-            GmTopBar(list.title, onBack = onBack, subtitle = list.group) {
-                if (list.editable) GmButton("Add $noun", onClick = { open(Edit(null)) }, size = ButtonSize.Small, leadingIcon = GmIcons.Plus)
-            }
-        },
+        topBar = { GmTopBar(list.title, onBack = onBack, subtitle = list.group) },
+        floatingActionButton = { if (list.editable) GmFab("Add $noun", onClick = { open(Edit(null)) }) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             GmSearchField(
@@ -99,6 +95,7 @@ fun MasterListScreen(
                     else -> "This list is empty. Add entries in the console on the web."
                 },
                 emptyIcon = list.icon,
+                fabClearance = list.editable,
                 header = {
                     stats?.let { s ->
                         item(key = "stats") {
