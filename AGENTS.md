@@ -81,8 +81,11 @@ The short version:
 4. Status labels and tones come only from `composeApp/.../app/ui/Status.kt` (`Statuses.<group>`), which mirrors the
    web's `status.ts`. A group the web doesn't have yet is a `localStatusGroup` and should be added to the web.
 5. Destructive actions (delete, deactivate, archive, cancel, revert, disconnect) open a `GmConfirmDialog` first.
-6. `GmEmptyState` is a full-height lazy list: never put it inside `GmPageColumn`'s scroll.
-7. Icons come from `GmIcons` (Lucide). A new component goes in `ghostm/components/`, the showcase
+6. Every create action (Add, New, Invite: anything that starts a new record) is a `GmFab`, bottom end, shown only to
+   people who may create. Never an Add button in the top bar, above a list or in a row. On a screen with tabs or
+   filter views, the FAB creates for the current view and hides on views with nothing to create.
+7. `GmEmptyState` is a full-height lazy list: never put it inside `GmPageColumn`'s scroll.
+8. Icons come from `GmIcons` (Lucide). A new component goes in `ghostm/components/`, the showcase
    (`GhostMScreen.kt`) and `docs/design-system.md` in the same change.
 
 ## Git

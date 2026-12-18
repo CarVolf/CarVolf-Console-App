@@ -28,7 +28,7 @@ enum class MasterList(val title: String, val description: String, val group: Str
      */
     val editable get() = this == States || this == Cities || this == PartCategories || this == PartBrands
 
-    /** What one row is, for the Add and Delete buttons. */
+    /** What one row is, for the Add button (the FAB) and Delete. */
     val noun: String
         get() = when (this) {
             Makes -> "Make"
