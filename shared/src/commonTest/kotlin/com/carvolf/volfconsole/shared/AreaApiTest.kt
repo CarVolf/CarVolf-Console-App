@@ -5,8 +5,11 @@ import com.carvolf.volfconsole.shared.api.ApiClient
 import com.carvolf.volfconsole.shared.api.ApiConfig
 import com.carvolf.volfconsole.shared.api.ApiException
 import com.carvolf.volfconsole.shared.api.ApprovalSearch
+import com.carvolf.volfconsole.shared.api.FeatureGroup
+import com.carvolf.volfconsole.shared.api.FeatureModule
 import com.carvolf.volfconsole.shared.api.MasterSearch
 import com.carvolf.volfconsole.shared.api.SubscriptionSearch
+import com.carvolf.volfconsole.shared.api.featureGroups
 import com.carvolf.volfconsole.shared.auth.InMemorySessionStore
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -78,6 +81,26 @@ class AreaApiTest {
         val page = client(engine).searchMaster("services", MasterSearch(kind = "services", query = "alignment"))
         assertEquals("₹1,500 · 1 hr 30 min · 3 garages", page.items.single().meta)
         assertNull(page.stats)
+    }
+
+    @Test
+    fun featuresComeInTheirCategories() = runTest {
+        val engine = MockEngine { request ->
+            assertEquals("/api/console/v1/features", request.url.encodedPath)
+            respond(
+                """{"data":{"garages":2,"modules":[{"key":"vehicles","label":"Vehicles","group":"operation","groupLabel":"Operations","on":2,"overridden":0},{"key":"check_in","label":"Check-In","group":"service","groupLabel":"Service Operations","on":1,"overridden":1},{"key":"qc","label":"Quality Control","group":"service","groupLabel":"Service Operations","on":0,"overridden":0}]}}""",
+                HttpStatusCode.OK, jsonHeaders,
+            )
+        }
+        val groups = featureGroups(client(engine).features().modules) { it.groupLabel }
+        assertEquals(listOf("Operations", "Service Operations"), groups.map { it.label })
+        assertEquals(listOf("check_in", "qc"), groups[1].modules.map { it.key })
+    }
+
+    @Test
+    fun featuresFromAnOlderServerAreOneUntitledList() {
+        val modules = listOf(FeatureModule("vehicles", "Vehicles"), FeatureModule("qc", "Quality Control"))
+        assertEquals(listOf(FeatureGroup<FeatureModule>(null, modules)), featureGroups(modules) { it.groupLabel })
     }
 
     @Test
