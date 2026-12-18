@@ -102,8 +102,19 @@ data class SubscriptionPage(val items: List<SubscriptionRow> = emptyList(), val 
 
 // Features (GET /features, GET /features/garages/{id}).
 
+/**
+ * [group] and [groupLabel]: the module's side menu group (Operations, Service Operations, ...), as the web's Garage
+ * Features page groups them. Null from a server older than groups.
+ */
 @Serializable
-data class FeatureModule(val key: String, val label: String, val on: Int = 0, val overridden: Int = 0)
+data class FeatureModule(
+    val key: String,
+    val label: String,
+    val on: Int = 0,
+    val overridden: Int = 0,
+    val group: String? = null,
+    val groupLabel: String? = null,
+)
 
 @Serializable
 data class FeaturesOverview(val garages: Int = 0, val modules: List<FeatureModule> = emptyList())
@@ -119,7 +130,16 @@ data class GarageFeatureModule(
     val planDefault: Boolean = false,
     val override: FeatureOverride? = null,
     val effective: Boolean = false,
+    val group: String? = null,
+    val groupLabel: String? = null,
 )
+
+/** One category of feature modules; [label] is null when the server sent no groups (one untitled list). */
+data class FeatureGroup<T>(val label: String?, val modules: List<T>)
+
+/** Modules in their categories, in the order the server sends them; a category's modules stay together. */
+fun <T> featureGroups(modules: List<T>, label: (T) -> String?): List<FeatureGroup<T>> =
+    modules.groupBy(label).map { (name, list) -> FeatureGroup(name, list) }
 
 @Serializable
 data class FeatureGarage(val id: String, val name: String, val code: String, val status: String)
