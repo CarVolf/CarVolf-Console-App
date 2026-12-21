@@ -17,8 +17,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.carvolf.volfconsole.app.ghostm.GmIcons
-import com.carvolf.volfconsole.app.ghostm.components.GmDivider
-import com.carvolf.volfconsole.app.ghostm.components.GmListRow
+import com.carvolf.volfconsole.app.ghostm.components.GmRecordCard
 import com.carvolf.volfconsole.app.ghostm.components.GmMenuItem
 import com.carvolf.volfconsole.app.ghostm.components.GmOverflowMenu
 import com.carvolf.volfconsole.app.ghostm.components.GmPage
@@ -156,8 +155,7 @@ fun UsersScreen(onBack: () -> Unit, superAdmin: Boolean = false, viewModel: User
                 },
             ) { a ->
                 // A Super Admin manages everyone but themself (the server refuses that too).
-                AdminListRow(a, manage = if (superAdmin && !a.isSelf) start else null)
-                GmDivider()
+                AdminCard(a, manage = if (superAdmin && !a.isSelf) start else null)
             }
         }
     }
@@ -208,15 +206,17 @@ fun UsersScreen(onBack: () -> Unit, superAdmin: Boolean = false, viewModel: User
 
 /** One console user. [manage] opens an action for them; null when the caller can't change this row. */
 @Composable
-private fun AdminListRow(a: AdminRow, manage: ((UserAction) -> Unit)?) {
+private fun AdminCard(a: AdminRow, manage: ((UserAction) -> Unit)?) {
     val access = if (a.role == "super_admin") "Every area" else a.areas.map { AREA_LABELS[it] ?: it }.joinToString(", ").ifEmpty { "No areas" }
-    GmListRow(
-        title = a.name,
-        description = listOfNotNull(if (a.role == "super_admin") "Super Admin" else "Admin", a.department, if (a.isSelf) "You" else null).joinToString(" · "),
-        meta = listOfNotNull(access, formatDate(a.createdAt)?.let { "Added $it" }).joinToString(" · "),
-        titleTrailing = { GmStatusBadge(Statuses.recordStatus.label(a.status), Statuses.recordStatus.tone(a.status)) },
+    GmRecordCard(
+        a.name,
+        Modifier.padding(bottom = GmSpacing.stack),
+        badges = { GmStatusBadge(Statuses.recordStatus.label(a.status), Statuses.recordStatus.tone(a.status)) },
+        subtitle = listOfNotNull(if (a.role == "super_admin") "Super Admin" else "Admin", a.department, if (a.isSelf) "You" else null).joinToString(" · "),
+        facts = listOf("Access" to access),
+        footer = formatDate(a.createdAt)?.let { "Added $it" + (a.invitedByName?.let { by -> " by $by" } ?: "") },
         onClick = manage?.let { m -> { m(UserAction.Access(a)) } },
-        trailing = manage?.let { m ->
+        menu = manage?.let { m ->
             {
                 GmOverflowMenu("More for ${a.name}") { close ->
                     GmMenuItem("Edit Access", leadingIcon = GmIcons.Pencil, onClick = { close(); m(UserAction.Access(a)) })

@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -176,6 +178,66 @@ fun GmServiceCard(
             }
         }
     }
+}
+
+/**
+ * Any console record as a card (a garage, a plan, a subscription, a console user, a master row): the record's [code]
+ * in blue mono with its [badges] and [menu] at the end, the [title], an optional [subtitle] line, label–value [facts]
+ * two to a row (null values are left out), an optional [footer] line under a hairline, and [content] for anything
+ * else (a comparison, buttons). Without a [code] the title takes the top line. Compact padding, so a list of them
+ * stays scannable; space cards [GmSpacing.md] apart instead of dividers.
+ */
+@Composable
+fun GmRecordCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    code: String? = null,
+    badges: (@Composable RowScope.() -> Unit)? = null,
+    menu: (@Composable () -> Unit)? = null,
+    subtitle: String? = null,
+    facts: List<Pair<String, String?>> = emptyList(),
+    footer: String? = null,
+    onClick: (() -> Unit)? = null,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    val colors = GmTheme.colors
+    GmCard(modifier, compact = true, onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
+            if (code != null) {
+                Text(code, style = GmType.code, color = colors.textLink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            } else {
+                RecordTitle(title, Modifier.weight(1f))
+            }
+            if (badges != null) Row(horizontalArrangement = Arrangement.spacedBy(GmSpacing.xs), verticalAlignment = Alignment.CenterVertically, content = badges)
+            menu?.invoke()
+        }
+        if (code != null) RecordTitle(title)
+        if (subtitle != null) Text(subtitle, style = GmType.body, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val shown = facts.mapNotNull { (label, value) -> value?.let { label to it } }
+        if (shown.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
+                shown.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
+                        pair.forEach { (label, value) -> Fact(label, value, Modifier.weight(1f), small = true) }
+                        if (pair.size == 1) Box(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        content?.invoke(this)
+        if (footer != null) {
+            GmDivider()
+            Text(footer, style = GmType.bodySmall, color = colors.textMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun RecordTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text, style = GmType.h4, color = GmTheme.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        modifier = modifier.semantics { heading() },
+    )
 }
 
 @Composable
