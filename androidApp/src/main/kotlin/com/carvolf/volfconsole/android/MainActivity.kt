@@ -3,7 +3,13 @@ package com.carvolf.volfconsole.android
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import android.graphics.Color
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import com.carvolf.volfconsole.shared.settings.ThemeSetting
+import org.koin.android.ext.android.inject
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.carvolf.volfconsole.app.App
 
@@ -14,6 +20,8 @@ import com.carvolf.volfconsole.app.App
  * Don't add a separate splash activity: two launch activities show the splash twice (once for each window).
  */
 class MainActivity : ComponentActivity() {
+    private val theme: ThemeSetting by inject()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enableEdgeToEdge()
@@ -21,7 +29,16 @@ class MainActivity : ComponentActivity() {
         // Debug only: `adb shell am start -n com.carvolf.volfconsole.debug/com.carvolf.volfconsole.android.MainActivity --es section Garages`
         // opens that console area in the demo, without signing in.
         val startSection = if (BuildConfig.DEBUG) intent.getStringExtra(EXTRA_SCREEN) else null
-        setContent { App(startSection = startSection) }
+        setContent {
+            // The status and navigation bar icons follow the app's Light or Dark, not the phone's own setting.
+            val dark = theme.choice.collectAsState().value.dark
+            DisposableEffect(dark) {
+                val bars = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+                onDispose {}
+            }
+            App(startSection = startSection)
+        }
     }
 
     companion object {

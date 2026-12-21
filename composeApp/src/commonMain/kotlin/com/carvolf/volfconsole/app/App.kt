@@ -55,6 +55,7 @@ import com.carvolf.volfconsole.shared.auth.AuthRepository
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
+import com.carvolf.volfconsole.shared.settings.ThemeSetting
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -116,7 +117,9 @@ private val ACCOUNT_ITEM = GmNavItem("Account", GmIcons.User)
  */
 @Composable
 fun App(startSection: String? = null) {
-    GhostMTheme {
+    // Light unless the person picked Dark in Account → Appearance; the phone's own setting isn't followed.
+    val theme by koinInject<ThemeSetting>().choice.collectAsStateWithLifecycle()
+    GhostMTheme(dark = theme.dark) {
         val auth = koinInject<AuthRepository>()
         val environment = koinInject<AppEnvironment>()
         val lock = koinInject<BiometricLock>()

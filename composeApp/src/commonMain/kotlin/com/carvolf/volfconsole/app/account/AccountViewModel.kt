@@ -11,6 +11,8 @@ import com.carvolf.volfconsole.shared.auth.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import com.carvolf.volfconsole.shared.settings.ThemeChoice
+import com.carvolf.volfconsole.shared.settings.ThemeSetting
 
 sealed interface AccountState {
     /** The debug demo: no session, so nothing to read. */
@@ -24,6 +26,7 @@ class AccountViewModel(
     private val auth: AuthRepository,
     private val lock: BiometricLock,
     private val device: TrustedDevice,
+    private val theme: ThemeSetting,
 ) : ViewModel() {
     private val _state = MutableStateFlow<AccountState>(AccountState.Loading)
     val state: StateFlow<AccountState> = _state
@@ -31,6 +34,11 @@ class AccountViewModel(
     /** "Unlock with fingerprint" is offered only on phones that can do it. */
     val biometricAvailable: Boolean = lock.isAvailable()
     val biometricEnabled: StateFlow<Boolean> = lock.enabled
+
+    /** Light or Dark, for Account → Appearance; saved on the phone straight away. */
+    val themeChoice: StateFlow<ThemeChoice> = theme.choice
+
+    fun setTheme(choice: ThemeChoice) = theme.set(choice)
 
     private val _biometricMessage = MutableStateFlow<String?>(null)
     val biometricMessage: StateFlow<String?> = _biometricMessage

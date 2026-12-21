@@ -24,23 +24,27 @@ import com.carvolf.volfconsole.app.garages.GaragesViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
+import com.carvolf.volfconsole.shared.settings.InMemoryThemeSetting
+import com.carvolf.volfconsole.shared.settings.ThemeSetting
 
 /** Build facts the screens need. [developerTools] is true only in debug builds: it offers Explore Demo on sign-in. */
 data class AppEnvironment(val developerTools: Boolean = false)
 
-/** Everything the screens need. The platform supplies [ApiConfig], [SessionStore] and [AppEnvironment]. */
+/** Everything the screens need. The platform supplies [ApiConfig], [SessionStore] and [AppEnvironment], and saves [ThemeSetting]. */
 fun appModule(
     config: ApiConfig,
     session: SessionStore,
     environment: AppEnvironment = AppEnvironment(),
     biometricLock: BiometricLock = NoBiometricLock,
     trustedDevice: TrustedDevice = NoTrustedDevice,
+    themeSetting: ThemeSetting = InMemoryThemeSetting(),
 ) = module {
     single { config }
     single { session }
     single { environment }
     single { biometricLock }
     single { trustedDevice }
+    single { themeSetting }
     single { ApiClient(get(), get()) }
     single { AuthRepository(get(), get()) }
     viewModelOf(::SignInViewModel)
