@@ -23,6 +23,9 @@ import com.carvolf.volfconsole.app.ghostm.components.GmAlert
 import com.carvolf.volfconsole.app.ghostm.components.GmAvatar
 import com.carvolf.volfconsole.app.ghostm.components.GmButton
 import com.carvolf.volfconsole.app.ghostm.components.GmCard
+import com.carvolf.volfconsole.shared.settings.ThemeChoice
+import com.carvolf.volfconsole.app.ghostm.components.GmRadioGroup
+import com.carvolf.volfconsole.app.ghostm.components.GmOption
 import com.carvolf.volfconsole.app.ghostm.components.GmConfirmDialog
 import com.carvolf.volfconsole.app.ghostm.components.GmListRow
 import com.carvolf.volfconsole.app.ghostm.components.GmSpinner
@@ -61,6 +64,7 @@ fun AccountScreen(
             is AccountState.Ready -> Ready(s.me)
         }
 
+        Appearance(viewModel)
         if (state !is AccountState.NoSession) Security(viewModel, signedInEmail = (state as? AccountState.Ready)?.me?.user?.email)
 
         // Outside the account state so these open offline and in the demo too.
@@ -89,6 +93,20 @@ private fun Ready(me: Me) {
                 Text(listOfNotNull(roleLabel(me.platform.role), me.user.email).joinToString(" · "), style = GmType.body, color = colors.textMuted)
             }
         }
+    }
+}
+
+/** Light or Dark for the whole app, saved on this phone. Light until changed; it shows signed out too. */
+@Composable
+private fun Appearance(viewModel: AccountViewModel) {
+    val choice by viewModel.themeChoice.collectAsStateWithLifecycle()
+    GmCard(title = "Appearance") {
+        GmRadioGroup(
+            options = ThemeChoice.entries.map { GmOption(it, it.label) },
+            selected = choice,
+            onSelect = viewModel::setTheme,
+            label = null,
+        )
     }
 }
 

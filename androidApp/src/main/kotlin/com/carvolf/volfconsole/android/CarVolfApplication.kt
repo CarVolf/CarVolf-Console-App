@@ -26,10 +26,11 @@ class CarVolfApplication : Application() {
         val prompter = BiometricPrompter(this, activities::get)
         val lock = AndroidBiometricLock(session, prompter)
         val trustedDevice = AndroidTrustedDevice(this, prompter)
+        val theme = AndroidThemeSetting(this)
         registerActivityLifecycleCallbacks(LockOnReturn(session))
         startKoin {
             androidContext(this@CarVolfApplication)
-            modules(appModule(config, session, AppEnvironment(developerTools = BuildConfig.DEBUG), lock, trustedDevice))
+            modules(appModule(config, session, AppEnvironment(developerTools = BuildConfig.DEBUG), lock, trustedDevice, theme))
         }
     }
 
