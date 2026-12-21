@@ -187,6 +187,9 @@ fun GmServiceCard(
  * else (a comparison, buttons). Without a [code] the title takes the top line. Compact padding, so a list of them
  * stays scannable; space cards [GmSpacing.md] apart instead of dividers.
  */
+/** One label–value fact on a [GmRecordCard]; a null [value] is left out. [icon] (Lucide, muted) goes before it. */
+data class GmFact(val label: String, val value: String?, val icon: ImageVector? = null)
+
 @Composable
 fun GmRecordCard(
     title: String,
@@ -195,7 +198,7 @@ fun GmRecordCard(
     badges: (@Composable RowScope.() -> Unit)? = null,
     menu: (@Composable () -> Unit)? = null,
     subtitle: String? = null,
-    facts: List<Pair<String, String?>> = emptyList(),
+    facts: List<GmFact> = emptyList(),
     footer: String? = null,
     onClick: (() -> Unit)? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
@@ -213,12 +216,17 @@ fun GmRecordCard(
         }
         if (code != null) RecordTitle(title)
         if (subtitle != null) Text(subtitle, style = GmType.body, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        val shown = facts.mapNotNull { (label, value) -> value?.let { label to it } }
+        val shown = facts.filter { it.value != null }
         if (shown.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
                 shown.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
-                        pair.forEach { (label, value) -> Fact(label, value, Modifier.weight(1f), small = true) }
+                        pair.forEach { f ->
+                            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
+                                if (f.icon != null) Icon(f.icon, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(GmIconSize.sm))
+                                Fact(f.label, f.value!!, Modifier.weight(1f), small = true)
+                            }
+                        }
                         if (pair.size == 1) Box(Modifier.weight(1f))
                     }
                 }

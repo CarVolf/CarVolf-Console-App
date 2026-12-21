@@ -35,6 +35,7 @@ import com.carvolf.volfconsole.app.ghostm.components.GmTimeline
 import com.carvolf.volfconsole.app.ghostm.components.GmTimelineEntry
 import com.carvolf.volfconsole.app.ghostm.components.GmTopBar
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
+import com.carvolf.volfconsole.app.ui.StatusBadge
 import com.carvolf.volfconsole.app.ui.Statuses
 import com.carvolf.volfconsole.app.ui.formatDate
 import com.carvolf.volfconsole.app.ui.formatDateTime
@@ -126,7 +127,7 @@ private fun changesFor(status: String): List<StatusChange> = when (status) {
 @Composable
 private fun GarageDetailContent(g: GarageDetail, onOpenFeatures: (() -> Unit)?, onChange: (StatusChange) -> Unit) {
     GmPageColumn {
-        GmCard(title = "Status", headerAction = { GmStatusBadge(Statuses.garageStatus.label(g.status), Statuses.garageStatus.tone(g.status)) }) {
+        GmCard(title = "Status", headerAction = { StatusBadge(Statuses.garageStatus, g.status) }) {
             Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.md)) {
                 val plan = g.plan
                 if (plan == null) {
@@ -135,7 +136,7 @@ private fun GarageDetailContent(g: GarageDetail, onOpenFeatures: (() -> Unit)?, 
                     GmKeyValue(
                         "Plan",
                         listOfNotNull(plan.name, plan.cycle?.replaceFirstChar(Char::uppercase)).joinToString(", "),
-                        trailing = plan.status?.let { { GmStatusBadge(Statuses.subscriptionStatus.label(it), Statuses.subscriptionStatus.tone(it)) } },
+                        trailing = plan.status?.let { { StatusBadge(Statuses.subscriptionStatus, it) } },
                     )
                 }
                 GmKeyValue("Joined", formatDate(g.createdAt) ?: "")
@@ -189,7 +190,7 @@ private fun GarageDetailContent(g: GarageDetail, onOpenFeatures: (() -> Unit)?, 
                         title = b.name,
                         description = listOfNotNull(b.code, if (b.isPrimary) "Primary" else null).joinToString(" · "),
                         meta = listOfNotNull(b.addressLine1, b.addressLine2, b.city, b.state, b.pincode).joinToString(", ").ifEmpty { null },
-                        titleTrailing = b.status?.let { { GmStatusBadge(Statuses.activeState.label(it), Statuses.activeState.tone(it)) } },
+                        titleTrailing = b.status?.let { { StatusBadge(Statuses.activeState, it) } },
                     )
                 }
             }

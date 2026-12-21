@@ -1,5 +1,6 @@
 package com.carvolf.volfconsole.app.master
 
+import com.carvolf.volfconsole.app.ghostm.GmIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,7 +31,7 @@ fun MasterScreen(areas: List<String>?, superAdmin: Boolean = false) {
     val group = groups.keys.firstOrNull { it.name == groupName } ?: groups.keys.first()
     val states = rememberSaveableStateHolder()
     Column(Modifier.fillMaxSize()) {
-        GmTabs(groups.keys.map { GmTab(it.title) }, groups.keys.indexOf(group), onSelect = { groupName = groups.keys.elementAt(it).name })
+        GmTabs(groups.keys.map { GmTab(it.title, icon = it.icon) }, groups.keys.indexOf(group), onSelect = { groupName = groups.keys.elementAt(it).name })
         states.SaveableStateProvider("group:${group.name}") {
             val lists = groups.getValue(group)
             var listName by rememberSaveable { mutableStateOf(lists.first().name) }

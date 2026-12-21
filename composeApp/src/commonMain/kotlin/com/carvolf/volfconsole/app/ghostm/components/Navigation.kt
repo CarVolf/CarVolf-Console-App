@@ -88,7 +88,8 @@ import com.carvolf.volfconsole.app.ghostm.tokens.GmType
  * Filters are chips, not tabs.
  */
 
-data class GmTab(val label: String, val count: Int? = null)
+/** One tab: [icon] (Lucide) before the label, in the label's colour. */
+data class GmTab(val label: String, val count: Int? = null, val icon: ImageVector? = null)
 
 enum class TabStyle { Underline, Segmented }
 
@@ -163,6 +164,7 @@ private fun SegmentedTabs(tabs: List<GmTab>, selectedIndex: Int, onSelect: (Int)
 @Composable
 private fun TabLabel(tab: GmTab, color: androidx.compose.ui.graphics.Color) {
     Row(horizontalArrangement = Arrangement.spacedBy(GmSpacing.inline), verticalAlignment = Alignment.CenterVertically) {
+        if (tab.icon != null) Icon(tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(GmIconSize.sm))
         Text(tab.label, style = GmType.label, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (tab.count != null) Text(tab.count.toString(), style = GmType.label.copy(fontFeatureSettings = "tnum"), color = GmTheme.colors.textMuted)
     }

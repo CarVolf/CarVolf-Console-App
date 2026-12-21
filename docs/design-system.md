@@ -133,19 +133,19 @@ Z-order needs no tokens in Compose: dialogs, sheets, menus and toasts are window
 | `GmDateField` | date picker | `LocalDate`, shown as "12 Jan 2027" |
 | `GmCheckbox`, `GmRadioGroup`, `GmSwitch` | `.cn-checkbox`, `.cn-radio-group-item`, `.cn-switch` | whole row is the target; `description`, `error`, `enabled` |
 | `GmFieldGroup` | `.cn-field-group` | fields 20dp apart |
-| `GmTabs` | `.cn-tabs-*` | `style` Underline (sections) or Segmented (views of one list), `GmTab(label, count)` |
+| `GmTabs` | `.cn-tabs-*` | `style` Underline (sections) or Segmented (views of one list), `GmTab(label, count, icon)`: an optional Lucide icon before the label, in the label's colour |
 | `GmTopBar` | page header | `title`, `onBack`, `subtitle`, `monoTitle`, `divider`, `actions` |
 | `GmAppBar` | phone header in `app-shell.tsx` | not used by the app now (bottom navigation instead). Matte bar: menu button (`onMenu`), white wordmark, `actions` (`GmAppBarButton`); pads for the status bar |
 | `GmNavDrawer` | `mobile-nav.tsx` sheet + `sidebar-nav.tsx` | not used by the app now. Side menu around the content: `state`, `groups: List<GmMenuGroup>` of `GmMenuEntry(key, label, icon)`, `selectedKey`, `onSelect`, `context` (garage · branch), `gesturesEnabled`, `footer`; Back closes it |
 | `GmMenuRow` | `nav-link.tsx` | a 40dp menu row, blue fill when `selected`; for a drawer `footer` |
 | `GmBottomNav` | `bottom-nav.tsx` | `GmNavItem(label, icon)`. A full-width bar attached to the system navigation area, which it fills in its own colour (the system buttons sit on the bar), with two to five tabs. 16dp top corners (`GmRadius.card`), square at the bottom, a hairline and no shadow; only the raised circle casts a thin shadow. The active icon slides in a raised circle with a matching notch. All labels stay visible, blue for the active tab and muted for the others. Pages draw behind the bar and reserve `LocalGmBottomBarClearance` at the end of scrolling content. |
 | `GmMenu`, `GmMenuItem`, `GmOverflowMenu`, `GmMenuHeader`, `GmMenuDivider` | `.cn-dropdown-menu-*` | Material 3 measures: 200–280dp wide (`GmLayout.menuMinWidth`/`menuMaxWidth`), 4dp below what opened it, 48dp items with 12dp sides; `destructive` items, icons; `GmMenuHeader(title, subtitle)` says what the menu is about (the account menu); `GmMenuDivider` separates groups with 8dp around the line |
-| `GmFilterChip` | FilterChips | `selected`, `count` |
+| `GmFilterChip` | FilterChips | `selected`, `count`, `icon` (Lucide, muted, before the label; give every chip in a row one) |
 | `GmCard` | `.cn-card` | `title`, `description`, `headerAction`, `footer`, `compact`, `onClick`, `contentPadding` |
 | `GmListRow` | `.cn-item` | `title`, `description`, `meta` (`metaIsError`), `leading`, `trailing`, `titleTrailing`, `showChevron`, `onClick`. For rows inside one card (settings, a menu, Master Data's group list); a list of records (garages, plans, users, master rows) is `GmRecordCard`s |
 | `GmVehicleCard` | — | `model`, `registration`, `makeYear`, `facts` (up to three: Last Service, Fuel Type, Mileage), `status` slot, `image` (car glyph on muted until vehicles have photos), `showImage`, `onClick` |
 | `GmCustomerCard` | — | `name`, `tier` slot, `vehicles`, `lastVisit`, `phone`, `email`, `address` (null lines left out), `onClick` |
-| `GmRecordCard` | — | Any console record (garage, plan, subscription, add-on, approval, console user, master row): `title`, `code` (blue mono top line; without it the title takes the top line), `badges` and `menu` slots at the top end, `subtitle`, `facts` two to a row (null values left out), `footer` (muted line under a hairline), `content` slot (a comparison, buttons), `onClick`. Compact padding. Lists show one card per record, `GmSpacing.stack` apart, never dividers |
+| `GmRecordCard` | — | Any console record (garage, plan, subscription, add-on, approval, console user, master row): `title`, `code` (blue mono top line; without it the title takes the top line), `badges` and `menu` slots at the top end, `subtitle`, `facts` (`GmFact(label, value, icon)`) two to a row, each with its Lucide icon muted before it (null values left out), `footer` (muted line under a hairline), `content` slot (a comparison, buttons), `onClick`. Compact padding. Lists show one card per record, `GmSpacing.stack` apart, never dividers |
 | `GmServiceCard` | — | `jobNumber`, `title`, `registration`, `status` slot, `facts` two to a row (null values left out), `timeValue` + `progress` (time to completion over a bar), `overdue` (red), `onClick`. Lists show one card per item, `GmSpacing.stack` apart |
 | `GmKeyValue` | — | `label`, `value`, `mono`, `numeric`, `trailing` |
 | `GmStatCard`, `GmStatGrid` | StatCard | one figure size per grid (24sp, or 18sp when the cards are narrow) and equal card heights in a row, so every card matches; 2 per row on phones, 4 from 600dp, or a fixed `columns` (3 counts in one row); `hintTone` for a trend, optional `icon`, `onClick` |
@@ -154,7 +154,7 @@ Z-order needs no tokens in Compose: dialogs, sheets, menus and toasts are window
 | `GmTimeline`, `GmTimelineEntry` | — | events joined by a hairline; square markers coloured by `tone`, the title carries the meaning |
 | `GmTable`, `GmColumn` | `.cn-table-*` | a table from 600dp, stacked rows below; `align` End for numbers |
 | `GmSection`, `GmInset`, `GmDivider`, `GmIconText` | — | page groups, muted inner block, hairline |
-| `GmStatusBadge` | StatusBadge | `label`, `tone`, `icon` |
+| `GmStatusBadge` | StatusBadge | `label`, `tone`, `icon`. Screens use `StatusBadge(group, key)` (`ui/Status.kt`), which adds the tone's icon: success CircleCheck, info Info, pending Clock, warning TriangleAlert, error CircleAlert, none for neutral |
 | `GmPlate` | PlateNumber | registration on a white plate |
 | `GmAvatar`, `GmAvatarGroup` | `.cn-avatar` | initials, 6dp corners, sizes 24/32/40 |
 | `GmProgressBar`, `GmSpinner`, `GmSkeleton`, `GmListSkeleton` | `.cn-progress`, `.cn-skeleton` | progress has a required description |

@@ -1,5 +1,9 @@
 package com.carvolf.volfconsole.app.ui
 
+import com.carvolf.volfconsole.app.ghostm.GmIcons
+
+import androidx.compose.ui.graphics.vector.ImageVector
+
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.carvolf.volfconsole.app.ghostm.components.GmStatusBadge
@@ -161,10 +165,24 @@ object Statuses {
     )
 }
 
-/** A status from [group] as a badge: the label always shows, so colour is never the only signal. */
+/**
+ * A status from [group] as a badge, with its tone's icon: the label always shows, so neither colour nor icon is the
+ * only signal.
+ */
 @Composable
 fun StatusBadge(group: StatusGroup, key: String, modifier: Modifier = Modifier) {
-    GmStatusBadge(group.label(key), group.tone(key), modifier)
+    val tone = group.tone(key)
+    GmStatusBadge(group.label(key), tone, modifier, icon = statusIcon(tone))
+}
+
+/** The Lucide icon a status badge of [tone] carries; neutral statuses (Inactive, Hidden, Cancelled) have none. */
+fun statusIcon(tone: Tone): ImageVector? = when (tone) {
+    Tone.Success -> GmIcons.CircleCheck
+    Tone.Info -> GmIcons.Info
+    Tone.Pending -> GmIcons.Clock
+    Tone.Warning -> GmIcons.TriangleAlert
+    Tone.Error -> GmIcons.CircleAlert
+    Tone.Neutral -> null
 }
 
 private fun String.humanised() = replace('_', ' ').split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }

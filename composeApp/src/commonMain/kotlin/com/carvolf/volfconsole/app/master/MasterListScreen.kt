@@ -37,6 +37,7 @@ import com.carvolf.volfconsole.app.ui.ActionConfirm
 import com.carvolf.volfconsole.app.ui.ActionError
 import com.carvolf.volfconsole.app.ui.LoadedView
 import com.carvolf.volfconsole.app.ui.PagedListView
+import com.carvolf.volfconsole.app.ui.StatusBadge
 import com.carvolf.volfconsole.app.ui.Statuses
 import com.carvolf.volfconsole.app.ui.formatNumber
 import com.carvolf.volfconsole.shared.api.MasterRow
@@ -98,7 +99,7 @@ fun MasterListContent(
                 header = {
                     stats?.let { s ->
                         item(key = "stats") {
-                            GmStatGrid(Modifier.padding(vertical = GmSpacing.md), content = s.map { stat -> { m: Modifier -> GmStatCard(stat.label, formatNumber(stat.value), m) } })
+                            GmStatGrid(Modifier.padding(vertical = GmSpacing.md), content = s.map { stat -> { m: Modifier -> GmStatCard(stat.label, formatNumber(stat.value), m, icon = masterStatIcon(stat.label)) } })
                         }
                     }
                 },
@@ -159,13 +160,29 @@ fun MasterListContent(
 /** The form's target: [row] to edit, or null to add. A class, so adding twice in a row opens a fresh form. */
 private class Edit(val row: MasterRow?)
 
+/** The icon for a master list count, by the label the server sends; an unknown label gets none. */
+private fun masterStatIcon(label: String) = when (label) {
+    "Makes", "Models", "Vehicles" -> GmIcons.Car
+    "Variants" -> GmIcons.SlidersHorizontal
+    "Categories" -> GmIcons.LayoutGrid
+    "Brands" -> GmIcons.Star
+    "Inventory Items" -> GmIcons.Package
+    "Garages Using It" -> GmIcons.Store
+    "Services" -> GmIcons.Wrench
+    "Active" -> GmIcons.CircleCheck
+    "States" -> GmIcons.Map
+    "Union Territories" -> GmIcons.MapPin
+    "Cities" -> GmIcons.Building
+    else -> null
+}
+
 /** One master row as a record card: name, status, the detail line and its counts. */
 @Composable
 internal fun MasterListRow(row: MasterRow, onClick: (() -> Unit)? = null, menu: (@Composable () -> Unit)? = null) {
     GmRecordCard(
         row.name,
         Modifier.padding(bottom = GmSpacing.stack),
-        badges = row.status?.let { s -> { GmStatusBadge(Statuses.masterStatus.label(s), Statuses.masterStatus.tone(s)) } },
+        badges = row.status?.let { s -> { StatusBadge(Statuses.masterStatus, s) } },
         menu = menu,
         subtitle = row.detail,
         footer = row.meta,

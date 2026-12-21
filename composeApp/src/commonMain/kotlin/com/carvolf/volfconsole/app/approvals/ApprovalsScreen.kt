@@ -36,6 +36,7 @@ import com.carvolf.volfconsole.app.ghostm.tokens.Tone
 import com.carvolf.volfconsole.app.ui.ActionDialog
 import com.carvolf.volfconsole.app.ui.ActionError
 import com.carvolf.volfconsole.app.ui.PagedListView
+import com.carvolf.volfconsole.app.ui.StatusBadge
 import com.carvolf.volfconsole.app.ui.Statuses
 import com.carvolf.volfconsole.app.ui.formatDate
 import com.carvolf.volfconsole.shared.api.ApprovalItem
@@ -77,7 +78,7 @@ fun ApprovalsScreen(viewModel: ApprovalsViewModel = koinViewModel()) {
             ) {
                 STATUSES.forEach { key ->
                     val count = counts?.let { c -> when (key) { "pending" -> c.pending; "approved" -> c.approved; else -> c.rejected } }
-                    GmFilterChip(Statuses.approvalStatus.label(key), selected = status == key, onClick = { viewModel.setStatus(key) }, count = count)
+                    GmFilterChip(Statuses.approvalStatus.label(key), selected = status == key, onClick = { viewModel.setStatus(key) }, count = count, icon = when (key) { "pending" -> GmIcons.Clock; "approved" -> GmIcons.CircleCheck; else -> GmIcons.CircleAlert })
                 }
             }
             PagedListView(
@@ -147,7 +148,7 @@ private fun ApprovalCard(item: ApprovalItem, onApprove: () -> Unit, onReject: ()
         item.garage.name,
         Modifier.fillMaxWidth().padding(top = GmSpacing.stack),
         code = where,
-        badges = { GmStatusBadge(Statuses.approvalStatus.label(item.status), Statuses.approvalStatus.tone(item.status)) },
+        badges = { StatusBadge(Statuses.approvalStatus, item.status) },
         subtitle = item.type,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {

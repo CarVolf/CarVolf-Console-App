@@ -123,10 +123,10 @@ fun GmAvatarGroup(names: List<String>, modifier: Modifier = Modifier, max: Int =
 
 /**
  * Filter chip (the web's FilterChips): 32dp, 1px stroke; selected has a blue stroke on the info tint.
- * Chips filter a list; they are not tabs and not badges.
+ * Chips filter a list; they are not tabs and not badges. [icon] (Lucide, muted) goes before the label.
  */
 @Composable
-fun GmFilterChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, count: Int? = null) {
+fun GmFilterChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, count: Int? = null, icon: ImageVector? = null) {
     val colors = GmTheme.colors
     Box(
         modifier
@@ -142,6 +142,7 @@ fun GmFilterChip(label: String, selected: Boolean, onClick: () -> Unit, modifier
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(GmSpacing.inline),
         ) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = if (selected) colors.infoText else colors.textMuted, modifier = Modifier.size(GmIconSize.sm))
             Text(label, style = GmType.label.copy(fontSize = 13.sp), color = if (selected) colors.infoText else colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (count != null) Text(count.toString(), style = GmType.label.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"), color = colors.textMuted)
         }

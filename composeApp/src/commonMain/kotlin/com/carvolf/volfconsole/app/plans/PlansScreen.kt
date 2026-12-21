@@ -1,5 +1,6 @@
 package com.carvolf.volfconsole.app.plans
 
+import com.carvolf.volfconsole.app.ghostm.components.GmFact
 import com.carvolf.volfconsole.app.ghostm.components.GmRecordCard
 import com.carvolf.volfconsole.app.ghostm.components.LocalGmBottomBarClearance
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,6 +45,7 @@ import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
 import com.carvolf.volfconsole.app.ghostm.tokens.Tone
 import com.carvolf.volfconsole.app.ui.LoadedView
 import com.carvolf.volfconsole.app.ui.PagedListView
+import com.carvolf.volfconsole.app.ui.StatusBadge
 import com.carvolf.volfconsole.app.ui.Statuses
 import com.carvolf.volfconsole.app.ui.formatDate
 import com.carvolf.volfconsole.app.ui.formatNumber
@@ -62,6 +64,22 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** The web's subscription filter: "live" is trial, active or past due together. */
 private val SUB_FILTERS = listOf("all", "live", "trialing", "active", "past_due", "cancelled", "expired")
+
+private fun subscriptionFilterIcon(key: String) = when (key) {
+    "all" -> GmIcons.LayoutGrid
+    "live" -> GmIcons.TrendingUp
+    "trialing" -> GmIcons.Sparkles
+    "active" -> GmIcons.CircleCheck
+    "past_due" -> GmIcons.TriangleAlert
+    "cancelled" -> GmIcons.CircleAlert
+    else -> GmIcons.History
+}
+
+private fun viewIcon(view: PlansView) = when (view) {
+    PlansView.Plans -> GmIcons.Package
+    PlansView.Subscriptions -> GmIcons.Receipt
+    PlansView.Addons -> GmIcons.CirclePlus
+}
 
 /** A lapsed live subscription: the web marks it beside the status. */
 private val lapsedGroup = localStatusGroup("lapsed" to ("Lapsed" tone Tone.Warning))
@@ -93,7 +111,7 @@ fun PlansScreen(superAdmin: Boolean = false, viewModel: PlansViewModel = koinVie
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = GmSpacing.page).padding(top = GmSpacing.md),
                 horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm),
             ) {
-                PlansView.entries.forEach { GmFilterChip(it.label, selected = view == it, onClick = { viewModel.show(it) }) }
+                PlansView.entries.forEach { GmFilterChip(it.label, selected = view == it, onClick = { viewModel.show(it) }, icon = viewIcon(it)) }
             }
             when (view) {
                 PlansView.Plans, PlansView.Addons -> {
@@ -186,10 +204,10 @@ private fun PlanList(data: PlansOverview, superAdmin: Boolean, onEdit: (PlanItem
             item(key = "totals") {
                 val t = data.totals
                 GmStatGrid(Modifier.padding(vertical = GmSpacing.md), content = listOf(
-                    { m -> GmStatCard("Live Subscriptions", formatNumber(t.live), m) },
-                    { m -> GmStatCard("In Trial", formatNumber(t.trialing), m) },
-                    { m -> GmStatCard("Past Due", formatNumber(t.pastDue), m) },
-                    { m -> GmStatCard("MRR", formatRupees(t.mrr), m, hint = if (t.unpriced > 0) "${formatNumber(t.unpriced)} without a price" else null) },
+                    { m -> GmStatCard("Live Subscriptions", formatNumber(t.live), m, icon = GmIcons.Receipt) },
+                    { m -> GmStatCard("In Trial", formatNumber(t.trialing), m, icon = GmIcons.Sparkles) },
+                    { m -> GmStatCard("Past Due", formatNumber(t.pastDue), m, icon = GmIcons.TriangleAlert) },
+                    { m -> GmStatCard("MRR", formatRupees(t.mrr), m, hint = if (t.unpriced > 0) "${formatNumber(t.unpriced)} without a price" else null, icon = GmIcons.IndianRupee) },
                 ))
             }
             items(data.plans, key = { it.id }) { plan ->
@@ -208,8 +226,8 @@ private fun PlanCard(plan: PlanItem, onEdit: (() -> Unit)?, onDelete: (() -> Uni
         Modifier.fillMaxWidth().padding(bottom = GmSpacing.stack),
         code = plan.code,
         badges = {
-            if (plan.isPopular) GmStatusBadge(Statuses.planBadge.label("popular"), Statuses.planBadge.tone("popular"))
-            GmStatusBadge(Statuses.activeState.label(if (plan.isActive) "active" else "inactive"), Statuses.activeState.tone(if (plan.isActive) "active" else "inactive"))
+            if (plan.isPopular) StatusBadge(Statuses.planBadge, "popular")
+            StatusBadge(Statuses.activeState, if (plan.isActive) "active" else "inactive")
         },
         menu = if (onEdit != null && onDelete != null) ({
             GmOverflowMenu("More for ${plan.name}") { close ->
@@ -219,12 +237,12 @@ private fun PlanCard(plan: PlanItem, onEdit: (() -> Unit)?, onDelete: (() -> Uni
         }) else null,
         subtitle = plan.description,
         facts = listOf(
-            "Monthly" to (plan.priceMonthly?.let(::formatRupees) ?: "Contact sales"),
-            "Yearly" to (plan.priceYearly?.let(::formatRupees) ?: "Contact sales"),
-            "Branches" to limit(plan.maxBranches),
-            "Staff" to limit(plan.maxStaff),
-            "Vehicles a Month" to limit(plan.maxVehiclesPerMonth),
-            "Trial" to "${plan.trialDays} days",
+            GmFact("Monthly", (plan.priceMonthly?.let(::formatRupees) ?: "Contact sales"), GmIcons.IndianRupee),
+            GmFact("Yearly", (plan.priceYearly?.let(::formatRupees) ?: "Contact sales"), GmIcons.IndianRupee),
+            GmFact("Branches", limit(plan.maxBranches), GmIcons.Building),
+            GmFact("Staff", limit(plan.maxStaff), GmIcons.Users),
+            GmFact("Vehicles a Month", limit(plan.maxVehiclesPerMonth), GmIcons.Car),
+            GmFact("Trial", "${plan.trialDays} days", GmIcons.Clock),
         ),
         footer = "${Statuses.visibilityState.label(if (plan.isPublic) "public" else "hidden")} · $live",
         onClick = onEdit,
@@ -246,10 +264,10 @@ private fun AddonList(addons: List<AddonItem>, superAdmin: Boolean, onEdit: (Add
                     a.name,
                     Modifier.padding(bottom = GmSpacing.stack),
                     code = a.code,
-                    badges = { GmStatusBadge(Statuses.activeState.label(if (a.isActive) "active" else "inactive"), Statuses.activeState.tone(if (a.isActive) "active" else "inactive")) },
+                    badges = { StatusBadge(Statuses.activeState, if (a.isActive) "active" else "inactive") },
                     facts = listOf(
-                        "Price" to "${formatRupees(a.price)} ${addonUnitLabel(a.unit).lowercase()}",
-                        "Garages" to formatNumber(a.garages),
+                        GmFact("Price", "${formatRupees(a.price)} ${addonUnitLabel(a.unit).lowercase()}", GmIcons.IndianRupee),
+                        GmFact("Garages", formatNumber(a.garages), GmIcons.Store),
                     ),
                     onClick = if (superAdmin) ({ onEdit(a) }) else null,
                     menu = if (superAdmin) ({
@@ -275,7 +293,7 @@ private fun Subscriptions(viewModel: PlansViewModel) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
                 SUB_FILTERS.forEach { key ->
                     val label = when (key) { "all" -> "All"; "live" -> "Live"; else -> Statuses.subscriptionStatus.label(key) }
-                    GmFilterChip(label, selected = status == key, onClick = { viewModel.setStatus(key) })
+                    GmFilterChip(label, selected = status == key, onClick = { viewModel.setStatus(key) }, icon = subscriptionFilterIcon(key))
                 }
             }
         }
@@ -298,15 +316,15 @@ private fun SubscriptionCard(s: SubscriptionRow) {
         Modifier.padding(bottom = GmSpacing.stack),
         code = s.garage.code,
         badges = {
-            if (s.lapsed) GmStatusBadge(lapsedGroup.label("lapsed"), lapsedGroup.tone("lapsed"))
-            GmStatusBadge(Statuses.subscriptionStatus.label(s.status), Statuses.subscriptionStatus.tone(s.status))
+            if (s.lapsed) StatusBadge(lapsedGroup, "lapsed")
+            StatusBadge(Statuses.subscriptionStatus, s.status)
         },
         facts = listOf(
-            "Plan" to s.planName,
-            "Cycle" to s.cycle.replaceFirstChar(Char::uppercase),
-            "MRR" to s.mrr?.let(::formatRupees),
-            "Seats" to "${formatNumber(s.seatsUsed)}${s.maxStaff?.let { " of ${formatNumber(it)}" } ?: ""}",
-            (if (trial) "Trial Ends" else "Renews") to formatDate(if (trial) s.trialEndsAt ?: s.periodEnd else s.periodEnd),
+            GmFact("Plan", s.planName, GmIcons.Package),
+            GmFact("Cycle", s.cycle.replaceFirstChar(Char::uppercase), GmIcons.CalendarDays),
+            GmFact("MRR", s.mrr?.let(::formatRupees), GmIcons.TrendingUp),
+            GmFact("Seats", "${formatNumber(s.seatsUsed)}${s.maxStaff?.let { " of ${formatNumber(it)}" } ?: ""}", GmIcons.Users),
+            GmFact(if (trial) "Trial Ends" else "Renews", formatDate(if (trial) s.trialEndsAt ?: s.periodEnd else s.periodEnd), GmIcons.CalendarDays),
         ),
     )
 }
