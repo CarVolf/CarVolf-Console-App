@@ -59,6 +59,7 @@ import com.carvolf.volfconsole.app.ghostm.components.GmMenuHeader
 import com.carvolf.volfconsole.app.ghostm.components.GmButton
 import com.carvolf.volfconsole.app.ghostm.components.GmButtonRow
 import com.carvolf.volfconsole.app.ghostm.components.GmCard
+import com.carvolf.volfconsole.app.ghostm.components.GmRecordCard
 import com.carvolf.volfconsole.app.ghostm.components.GmServiceCard
 import com.carvolf.volfconsole.app.ghostm.components.GmCustomerCard
 import com.carvolf.volfconsole.app.ghostm.components.GmVehicleCard
@@ -455,7 +456,22 @@ private fun DataDisplay() {
             }
         }
     }
-    GmSection("Record Cards", description = "One card per vehicle, customer or service job; the screen passes the status badge.") {
+    GmSection("Record Cards", description = "One card per record; the screen passes the status badge. GmRecordCard fits any console record.") {
+        GmRecordCard(
+            "Sample Garage", code = "XXX001",
+            badges = { GmStatusBadge("Trial", Tone.Info) },
+            facts = listOf("City" to "Sample City", "State" to "Sample State", "Plan" to "Sample Plan", "Cycle" to "Yearly", "Vehicles" to "12"),
+            footer = "Joined 1 Dec 2026",
+            onClick = {},
+        )
+        GmRecordCard(
+            "Sample Plan", code = "sample_plan",
+            badges = { GmStatusBadge("Popular", Tone.Info); GmStatusBadge("Active", Tone.Success) },
+            menu = { GmOverflowMenu("More for Sample Plan") { close -> GmMenuItem("Edit Plan", leadingIcon = GmIcons.Pencil, onClick = close) } },
+            subtitle = "A sample description.",
+            facts = listOf("Monthly" to "₹0", "Yearly" to "₹0", "Branches" to "Unlimited", "Staff" to "Unlimited"),
+            footer = "Public · 0 live garages",
+        )
         GmVehicleCard(
             "Volkswagen Polo GT", "XX00-XX-0001", makeYear = "2020",
             facts = listOf("Last Service" to "16 Jul 2025", "Fuel Type" to "Diesel", "Mileage" to "67,897 km"),

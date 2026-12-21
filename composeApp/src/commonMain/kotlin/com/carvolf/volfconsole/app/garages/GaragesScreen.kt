@@ -1,5 +1,6 @@
 package com.carvolf.volfconsole.app.garages
 
+import com.carvolf.volfconsole.app.ghostm.components.GmRecordCard
 import com.carvolf.volfconsole.app.ghostm.components.LocalGmBottomBarClearance
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.horizontalScroll
@@ -30,11 +31,9 @@ import com.carvolf.volfconsole.app.ghostm.components.ButtonSize
 import com.carvolf.volfconsole.app.ghostm.components.ButtonVariant
 import com.carvolf.volfconsole.app.ghostm.components.GmAlert
 import com.carvolf.volfconsole.app.ghostm.components.GmButton
-import com.carvolf.volfconsole.app.ghostm.components.GmDivider
 import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
 import com.carvolf.volfconsole.app.ghostm.components.GmErrorState
 import com.carvolf.volfconsole.app.ghostm.components.GmFilterChip
-import com.carvolf.volfconsole.app.ghostm.components.GmListRow
 import com.carvolf.volfconsole.app.ghostm.components.GmListSkeleton
 import com.carvolf.volfconsole.app.ghostm.components.GmSearchField
 import com.carvolf.volfconsole.app.ghostm.components.GmSpinner
@@ -45,6 +44,7 @@ import com.carvolf.volfconsole.app.ghostm.tokens.GmLayout
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
 import com.carvolf.volfconsole.app.ghostm.tokens.Tone
 import com.carvolf.volfconsole.app.ui.Statuses
+import com.carvolf.volfconsole.app.ui.formatDate
 import com.carvolf.volfconsole.app.ui.formatNumber
 import com.carvolf.volfconsole.app.ui.localStatusGroup
 import com.carvolf.volfconsole.app.ui.tone
@@ -117,8 +117,7 @@ private fun GarageList(state: GaragesState, onOpen: (String) -> Unit, onLoadMore
                 }
             }
             items(state.items, key = { it.id }) { garage ->
-                GarageListRow(garage, onClick = { onOpen(garage.id) })
-                GmDivider()
+                GarageCard(garage, onClick = { onOpen(garage.id) })
             }
             item(key = "footer") {
                 Box(Modifier.fillMaxWidth().padding(vertical = GmSpacing.lg), contentAlignment = Alignment.Center) {
@@ -135,21 +134,25 @@ private fun GarageList(state: GaragesState, onOpen: (String) -> Unit, onLoadMore
     }
 }
 
+/** One garage as a record card: code, status, owner, place, plan and vehicles; tap opens it. */
 @Composable
-private fun GarageListRow(garage: GarageRow, onClick: () -> Unit) {
-    val place = listOfNotNull(garage.city, garage.state).joinToString(", ").ifEmpty { null }
-    GmListRow(
-        title = garage.name,
-        description = listOfNotNull(garage.code, place).joinToString(" · "),
-        meta = listOfNotNull(
-            garage.planName?.let { plan -> garage.cycle?.let { "$plan, ${it.replaceFirstChar(Char::uppercase)}" } ?: plan } ?: "No plan",
-            "${formatNumber(garage.vehicles)} vehicles",
-        ).joinToString(" · "),
-        titleTrailing = {
+private fun GarageCard(garage: GarageRow, onClick: () -> Unit) {
+    GmRecordCard(
+        garage.name,
+        Modifier.padding(bottom = GmSpacing.stack),
+        code = garage.code,
+        badges = {
             if (garage.archivedAt != null) GmStatusBadge(garageArchive.label("archived"), garageArchive.tone("archived"))
             else GmStatusBadge(Statuses.garageStatus.label(garage.status), Statuses.garageStatus.tone(garage.status))
         },
-        showChevron = true,
+        facts = listOf(
+            "Owner" to garage.ownerName,
+            "Location" to listOfNotNull(garage.city, garage.state).joinToString(", ").ifEmpty { null },
+            "Plan" to (garage.planName ?: "No plan"),
+            "Cycle" to garage.cycle?.replaceFirstChar(Char::uppercase),
+            "Vehicles" to formatNumber(garage.vehicles),
+        ),
+        footer = formatDate(garage.createdAt)?.let { "Joined $it" },
         onClick = onClick,
     )
 }

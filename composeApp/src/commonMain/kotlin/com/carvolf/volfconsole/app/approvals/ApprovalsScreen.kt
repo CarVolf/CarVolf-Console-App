@@ -20,12 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.carvolf.volfconsole.app.ghostm.GmIcons
+import com.carvolf.volfconsole.app.ghostm.components.GmRecordCard
 import com.carvolf.volfconsole.app.ghostm.components.ButtonVariant
 import com.carvolf.volfconsole.app.ghostm.components.GmAlert
 import com.carvolf.volfconsole.app.ghostm.components.GmButton
 import com.carvolf.volfconsole.app.ghostm.components.GmButtonRow
 import com.carvolf.volfconsole.app.ghostm.components.GmCheckbox
-import com.carvolf.volfconsole.app.ghostm.components.GmCard
 import com.carvolf.volfconsole.app.ghostm.components.GmDivider
 import com.carvolf.volfconsole.app.ghostm.components.GmFilterChip
 import com.carvolf.volfconsole.app.ghostm.components.GmKeyValue
@@ -143,11 +143,12 @@ private fun ApproveDialog(item: ApprovalItem, busy: Boolean, error: ActionError?
 @Composable
 private fun ApprovalCard(item: ApprovalItem, onApprove: () -> Unit, onReject: () -> Unit) {
     val where = listOfNotNull(item.garage.code, item.branchName).joinToString(" · ")
-    GmCard(
-        Modifier.fillMaxWidth().padding(top = GmSpacing.md),
-        title = item.garage.name,
-        description = "$where\n${item.type}",
-        headerAction = { GmStatusBadge(Statuses.approvalStatus.label(item.status), Statuses.approvalStatus.tone(item.status)) },
+    GmRecordCard(
+        item.garage.name,
+        Modifier.fillMaxWidth().padding(top = GmSpacing.stack),
+        code = where,
+        badges = { GmStatusBadge(Statuses.approvalStatus.label(item.status), Statuses.approvalStatus.tone(item.status)) },
+        subtitle = item.type,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
             if (item.status == "pending") {

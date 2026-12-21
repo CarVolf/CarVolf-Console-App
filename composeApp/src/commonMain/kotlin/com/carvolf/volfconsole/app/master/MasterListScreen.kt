@@ -1,5 +1,6 @@
 package com.carvolf.volfconsole.app.master
 
+import com.carvolf.volfconsole.app.ghostm.components.GmRecordCard
 import com.carvolf.volfconsole.app.ghostm.components.LocalGmBottomBarClearance
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -21,12 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.carvolf.volfconsole.app.ghostm.GmIcons
-import com.carvolf.volfconsole.app.ghostm.components.GmDivider
 import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
 import com.carvolf.volfconsole.app.ghostm.components.GmFab
 import com.carvolf.volfconsole.app.ghostm.components.GmFabClearance
 import com.carvolf.volfconsole.app.ghostm.components.GmToastHost
-import com.carvolf.volfconsole.app.ghostm.components.GmListRow
 import com.carvolf.volfconsole.app.ghostm.components.GmMenuItem
 import com.carvolf.volfconsole.app.ghostm.components.GmOverflowMenu
 import com.carvolf.volfconsole.app.ghostm.components.GmSearchField
@@ -109,13 +108,12 @@ fun MasterListContent(
                 MasterListRow(
                     row,
                     onClick = if (editable) ({ open(Edit(row)) }) else null,
-                    trailing = if (list.editable && superAdmin) ({
+                    menu = if (list.editable && superAdmin) ({
                         GmOverflowMenu("More for ${row.name}") { close ->
                             GmMenuItem("Delete $noun", destructive = true, leadingIcon = GmIcons.Trash, onClick = { close(); error = null; deleting = row })
                         }
                     }) else null,
                 )
-                GmDivider()
             }
         }
         if (list.editable) {
@@ -161,14 +159,16 @@ fun MasterListContent(
 /** The form's target: [row] to edit, or null to add. A class, so adding twice in a row opens a fresh form. */
 private class Edit(val row: MasterRow?)
 
+/** One master row as a record card: name, status, the detail line and its counts. */
 @Composable
-internal fun MasterListRow(row: MasterRow, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
-    GmListRow(
-        title = row.name,
-        description = row.detail,
-        meta = row.meta,
-        titleTrailing = row.status?.let { s -> { GmStatusBadge(Statuses.masterStatus.label(s), Statuses.masterStatus.tone(s)) } },
-        trailing = trailing,
+internal fun MasterListRow(row: MasterRow, onClick: (() -> Unit)? = null, menu: (@Composable () -> Unit)? = null) {
+    GmRecordCard(
+        row.name,
+        Modifier.padding(bottom = GmSpacing.stack),
+        badges = row.status?.let { s -> { GmStatusBadge(Statuses.masterStatus.label(s), Statuses.masterStatus.tone(s)) } },
+        menu = menu,
+        subtitle = row.detail,
+        footer = row.meta,
         onClick = onClick,
     )
 }
@@ -189,7 +189,6 @@ fun ServicesMasterContent(list: MasterList, modifier: Modifier = Modifier, viewM
                 LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
                     items(rows, key = { it.id }) { row ->
                         MasterListRow(row)
-                        GmDivider()
                     }
                 }
             }
