@@ -1,5 +1,5 @@
 <resources>
-    <!-- windowBackground follows light/dark (values-night/colors.xml) so MainActivity never flashes white in dark mode. -->
+    <!-- windowBackground follows the app's Light or Dark on Android 12+ (values-night-v31/colors.xml); light before that. -->
     <style name="Theme.CarVolf" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/splash_background</item>
     </style>

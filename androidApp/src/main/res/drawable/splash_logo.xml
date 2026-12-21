@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Generated from Splash_Console.svg (CarVolf Console wordmark, 1568x451). Fits the splash icon safe circle.
-     #202020 is @color/splash_ink so the dark-on-light logo flips in night mode. -->
+     #202020 is @color/splash_ink so the dark-on-light logo flips with the dark splash (values-night-v31). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="240dp" android:height="240dp"
     android:viewportWidth="240" android:viewportHeight="240">
