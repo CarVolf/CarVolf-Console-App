@@ -58,6 +58,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -259,7 +264,10 @@ fun GmBottomNav(items: List<GmNavItem>, selectedIndex: Int, onSelect: (Int) -> U
             items.forEachIndexed { index, item ->
                 val selected = index == selectedIndex
                 Column(
+                    // The tab itself carries its name: its label sits low in the bar, below where Android may end a
+                    // window's accessible area (above the system navigation), so the label alone could go unread.
                     Modifier.weight(1f).fillMaxHeight()
+                        .clearAndSetSemantics { contentDescription = item.label; role = Role.Tab; this.selected = selected; onClick { onSelect(index); true } }
                         .selectable(
                             selected = selected, interactionSource = null,
                             indication = ripple(bounded = false, radius = GmControlSize.lg / 2),
