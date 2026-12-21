@@ -1,0 +1,10 @@
+<resources>
+    <!-- Dark splash and window, Android 12+ only. There the app tells the system its own Light or Dark
+         (UiModeManager.setApplicationNightMode in AndroidThemeSetting), so this follows Account → Appearance.
+         Older Android draws the splash before any app code runs and can't know the choice, so it keeps the
+         light default (values/colors.xml), the app's own default. -->
+    <color name="splash_background">#131416</color>
+    <!-- The web's white logo variant. -->
+    <color name="splash_ink">#F6F8F9</color>
+    <bool name="splash_light_bars">false</bool>
+</resources>

@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.carvolf.volfconsole.app.ghostm.GmIcons
+import com.carvolf.volfconsole.app.ghostm.components.GmFact
 import com.carvolf.volfconsole.app.ghostm.components.GmRecordCard
 import com.carvolf.volfconsole.app.ghostm.components.GmMenuItem
 import com.carvolf.volfconsole.app.ghostm.components.GmOverflowMenu
@@ -36,6 +37,7 @@ import com.carvolf.volfconsole.app.ui.Loaded
 import com.carvolf.volfconsole.app.ui.Page
 import com.carvolf.volfconsole.app.ui.PagedList
 import com.carvolf.volfconsole.app.ui.PagedListView
+import com.carvolf.volfconsole.app.ui.StatusBadge
 import com.carvolf.volfconsole.app.ui.Statuses
 import com.carvolf.volfconsole.app.ui.formatDate
 import com.carvolf.volfconsole.app.ui.formatNumber
@@ -145,10 +147,10 @@ fun UsersScreen(onBack: () -> Unit, superAdmin: Boolean = false, viewModel: User
                     stats?.let { s ->
                         item(key = "stats") {
                             GmStatGrid(Modifier.padding(vertical = GmSpacing.md), content = listOf(
-                                { m -> GmStatCard("Console Users", formatNumber(s.total), m) },
-                                { m -> GmStatCard("Super Admins", formatNumber(s.superAdmins), m) },
-                                { m -> GmStatCard("Admins", formatNumber(s.admins), m) },
-                                { m -> GmStatCard("Invited", formatNumber(s.invited), m) },
+                                { m -> GmStatCard("Console Users", formatNumber(s.total), m, icon = GmIcons.Users) },
+                                { m -> GmStatCard("Super Admins", formatNumber(s.superAdmins), m, icon = GmIcons.ShieldUser) },
+                                { m -> GmStatCard("Admins", formatNumber(s.admins), m, icon = GmIcons.Shield) },
+                                { m -> GmStatCard("Invited", formatNumber(s.invited), m, icon = GmIcons.UserPlus) },
                             ))
                         }
                     }
@@ -211,9 +213,9 @@ private fun AdminCard(a: AdminRow, manage: ((UserAction) -> Unit)?) {
     GmRecordCard(
         a.name,
         Modifier.padding(bottom = GmSpacing.stack),
-        badges = { GmStatusBadge(Statuses.recordStatus.label(a.status), Statuses.recordStatus.tone(a.status)) },
+        badges = { StatusBadge(Statuses.recordStatus, a.status) },
         subtitle = listOfNotNull(if (a.role == "super_admin") "Super Admin" else "Admin", a.department, if (a.isSelf) "You" else null).joinToString(" · "),
-        facts = listOf("Access" to access),
+        facts = listOf(GmFact("Access", access, GmIcons.Shield)),
         footer = formatDate(a.createdAt)?.let { "Added $it" + (a.invitedByName?.let { by -> " by $by" } ?: "") },
         onClick = manage?.let { m -> { m(UserAction.Access(a)) } },
         menu = manage?.let { m ->

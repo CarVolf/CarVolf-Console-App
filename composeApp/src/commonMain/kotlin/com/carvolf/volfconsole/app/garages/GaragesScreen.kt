@@ -1,5 +1,6 @@
 package com.carvolf.volfconsole.app.garages
 
+import com.carvolf.volfconsole.app.ghostm.components.GmFact
 import com.carvolf.volfconsole.app.ghostm.components.GmRecordCard
 import com.carvolf.volfconsole.app.ghostm.components.LocalGmBottomBarClearance
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +44,7 @@ import com.carvolf.volfconsole.app.ghostm.components.GmStatusBadge
 import com.carvolf.volfconsole.app.ghostm.tokens.GmLayout
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
 import com.carvolf.volfconsole.app.ghostm.tokens.Tone
+import com.carvolf.volfconsole.app.ui.StatusBadge
 import com.carvolf.volfconsole.app.ui.Statuses
 import com.carvolf.volfconsole.app.ui.formatDate
 import com.carvolf.volfconsole.app.ui.formatNumber
@@ -60,6 +62,16 @@ private val garageArchive = localStatusGroup("archived" to ("Archived" tone Tone
 
 /** Status filters in the web's order; "archived" lists archived garages instead of live ones. */
 private val FILTERS: List<String?> = listOf(null, "active", "trial", "pending", "inactive", "suspended", "archived")
+
+private fun filterIcon(key: String?) = when (key) {
+    null -> GmIcons.LayoutGrid
+    "active" -> GmIcons.CircleCheck
+    "trial" -> GmIcons.Sparkles
+    "pending" -> GmIcons.Clock
+    "inactive" -> GmIcons.EyeOff
+    "suspended" -> GmIcons.Lock
+    else -> GmIcons.Inbox
+}
 
 /** The Garages tab: every garage on CarVolf. [onOpen] opens one garage, where its status can be changed. */
 @OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
@@ -79,7 +91,7 @@ fun GaragesScreen(onOpen: (String) -> Unit, viewModel: GaragesViewModel = koinVi
             GmSearchField(viewModel.query, placeholder = "Search name, code, GSTIN or email", onSearch = viewModel::reload)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
                 FILTERS.forEach { key ->
-                    GmFilterChip(filterLabel(key), selected = state.status == key, onClick = { viewModel.setStatus(key) })
+                    GmFilterChip(filterLabel(key), selected = state.status == key, onClick = { viewModel.setStatus(key) }, icon = filterIcon(key))
                 }
             }
         }
@@ -109,10 +121,10 @@ private fun GarageList(state: GaragesState, onOpen: (String) -> Unit, onLoadMore
             state.stats?.let { stats ->
                 item(key = "stats") {
                     GmStatGrid(Modifier.padding(vertical = GmSpacing.md), content = listOf(
-                        { m -> GmStatCard("Garages", formatNumber(stats.total), m) },
-                        { m -> GmStatCard("Active", formatNumber(stats.active), m, hint = "Including trials") },
-                        { m -> GmStatCard("Pending Approval", formatNumber(stats.pending), m) },
-                        { m -> GmStatCard("Inactive", formatNumber(stats.inactive), m, hint = "Including suspended") },
+                        { m -> GmStatCard("Garages", formatNumber(stats.total), m, icon = GmIcons.Store) },
+                        { m -> GmStatCard("Active", formatNumber(stats.active), m, hint = "Including trials", icon = GmIcons.CircleCheck) },
+                        { m -> GmStatCard("Pending Approval", formatNumber(stats.pending), m, icon = GmIcons.Clock) },
+                        { m -> GmStatCard("Inactive", formatNumber(stats.inactive), m, hint = "Including suspended", icon = GmIcons.Lock) },
                     ))
                 }
             }
@@ -142,15 +154,15 @@ private fun GarageCard(garage: GarageRow, onClick: () -> Unit) {
         Modifier.padding(bottom = GmSpacing.stack),
         code = garage.code,
         badges = {
-            if (garage.archivedAt != null) GmStatusBadge(garageArchive.label("archived"), garageArchive.tone("archived"))
-            else GmStatusBadge(Statuses.garageStatus.label(garage.status), Statuses.garageStatus.tone(garage.status))
+            if (garage.archivedAt != null) StatusBadge(garageArchive, "archived")
+            else StatusBadge(Statuses.garageStatus, garage.status)
         },
         facts = listOf(
-            "Owner" to garage.ownerName,
-            "Location" to listOfNotNull(garage.city, garage.state).joinToString(", ").ifEmpty { null },
-            "Plan" to (garage.planName ?: "No plan"),
-            "Cycle" to garage.cycle?.replaceFirstChar(Char::uppercase),
-            "Vehicles" to formatNumber(garage.vehicles),
+            GmFact("Owner", garage.ownerName, GmIcons.User),
+            GmFact("Location", listOfNotNull(garage.city, garage.state).joinToString(", ").ifEmpty { null }, GmIcons.MapPin),
+            GmFact("Plan", (garage.planName ?: "No plan"), GmIcons.Package),
+            GmFact("Cycle", garage.cycle?.replaceFirstChar(Char::uppercase), GmIcons.CalendarDays),
+            GmFact("Vehicles", formatNumber(garage.vehicles), GmIcons.Car),
         ),
         footer = formatDate(garage.createdAt)?.let { "Joined $it" },
         onClick = onClick,

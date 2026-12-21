@@ -59,6 +59,7 @@ import com.carvolf.volfconsole.app.ghostm.components.GmMenuHeader
 import com.carvolf.volfconsole.app.ghostm.components.GmButton
 import com.carvolf.volfconsole.app.ghostm.components.GmButtonRow
 import com.carvolf.volfconsole.app.ghostm.components.GmCard
+import com.carvolf.volfconsole.app.ghostm.components.GmFact
 import com.carvolf.volfconsole.app.ghostm.components.GmRecordCard
 import com.carvolf.volfconsole.app.ghostm.components.GmServiceCard
 import com.carvolf.volfconsole.app.ghostm.components.GmCustomerCard
@@ -460,7 +461,10 @@ private fun DataDisplay() {
         GmRecordCard(
             "Sample Garage", code = "XXX001",
             badges = { GmStatusBadge("Trial", Tone.Info) },
-            facts = listOf("City" to "Sample City", "State" to "Sample State", "Plan" to "Sample Plan", "Cycle" to "Yearly", "Vehicles" to "12"),
+            facts = listOf(
+                GmFact("Location", "Sample City", GmIcons.MapPin), GmFact("Plan", "Sample Plan", GmIcons.Package),
+                GmFact("Cycle", "Yearly", GmIcons.CalendarDays), GmFact("Vehicles", "12", GmIcons.Car),
+            ),
             footer = "Joined 1 Dec 2026",
             onClick = {},
         )
@@ -469,7 +473,10 @@ private fun DataDisplay() {
             badges = { GmStatusBadge("Popular", Tone.Info); GmStatusBadge("Active", Tone.Success) },
             menu = { GmOverflowMenu("More for Sample Plan") { close -> GmMenuItem("Edit Plan", leadingIcon = GmIcons.Pencil, onClick = close) } },
             subtitle = "A sample description.",
-            facts = listOf("Monthly" to "₹0", "Yearly" to "₹0", "Branches" to "Unlimited", "Staff" to "Unlimited"),
+            facts = listOf(
+                GmFact("Monthly", "₹0", GmIcons.IndianRupee), GmFact("Yearly", "₹0", GmIcons.IndianRupee),
+                GmFact("Branches", "Unlimited", GmIcons.Building), GmFact("Staff", "Unlimited", GmIcons.Users),
+            ),
             footer = "Public · 0 live garages",
         )
         GmVehicleCard(

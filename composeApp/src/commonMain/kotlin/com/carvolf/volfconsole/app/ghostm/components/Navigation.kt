@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -57,6 +58,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -82,7 +88,8 @@ import com.carvolf.volfconsole.app.ghostm.tokens.GmType
  * Filters are chips, not tabs.
  */
 
-data class GmTab(val label: String, val count: Int? = null)
+/** One tab: [icon] (Lucide) before the label, in the label's colour. */
+data class GmTab(val label: String, val count: Int? = null, val icon: ImageVector? = null)
 
 enum class TabStyle { Underline, Segmented }
 
@@ -157,6 +164,7 @@ private fun SegmentedTabs(tabs: List<GmTab>, selectedIndex: Int, onSelect: (Int)
 @Composable
 private fun TabLabel(tab: GmTab, color: androidx.compose.ui.graphics.Color) {
     Row(horizontalArrangement = Arrangement.spacedBy(GmSpacing.inline), verticalAlignment = Alignment.CenterVertically) {
+        if (tab.icon != null) Icon(tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(GmIconSize.sm))
         Text(tab.label, style = GmType.label, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (tab.count != null) Text(tab.count.toString(), style = GmType.label.copy(fontFeatureSettings = "tnum"), color = GmTheme.colors.textMuted)
     }
@@ -211,10 +219,12 @@ fun GmTopBar(
 data class GmNavItem(val label: String, val icon: ImageVector)
 
 /*
- * Bottom navigation (design: Navigation Bar.svg): a floating pill bar on the surface colour. The current tab's
- * icon rises into a circle above the bar, which a notch in the bar's top edge wraps with a small gap; the
- * circle slides to the tab you pick. Labels stay in the bar, the current one blue, the rest muted.
- * The ends are fully round because the design is; the rest of GhostM keeps its small radii.
+ * Bottom navigation (design: Navigation Bar.svg): a full-width bar on the surface colour, attached to the phone's
+ * navigation area, which it fills in its own colour (the system buttons sit on the bar). 16dp top corners
+ * ([GmRadius.card]), square at the bottom, set off by a hairline rather than a shadow. The current tab's icon
+ * rises into a circle above the bar, which a notch in the bar's top edge wraps with a small gap; the circle
+ * slides to the tab you pick and alone casts a thin shadow. Labels stay in the bar, the current one blue, the
+ * rest muted.
  */
 
 private val NavBarHeight = 64.dp
@@ -229,18 +239,14 @@ private val NavRise = NavBubble / 2
 fun GmBottomNav(items: List<GmNavItem>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val colors = GmTheme.colors
     val position by animateFloatAsState(selectedIndex.toFloat(), tween(GmMotion.medium, easing = GmMotion.easeOut))
-    BoxWithConstraints(
-        modifier.fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = GmSpacing.sm, end = GmSpacing.sm, bottom = GmSpacing.sm)
-            .height(NavBarHeight + NavRise),
-    ) {
+    // The phone's navigation area under the bar: the bar's surface runs down through it.
+    val system = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    BoxWithConstraints(modifier.fillMaxWidth().height(NavBarHeight + NavRise + system)) {
         val slot = maxWidth / items.size.coerceAtLeast(1)
         val center = slot * (position + 0.5f)
-        val shape = NotchedBarShape(center, NavBubble / 2 + NavBubbleGap, NavShoulder)
+        val shape = NotchedBarShape(center, NavBubble / 2 + NavBubbleGap, NavShoulder, GmRadius.card)
         Box(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().height(NavBarHeight)
-                .shadow(GmElevation.floating, shape)
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().height(NavBarHeight + system)
                 .background(colors.surface, shape)
                 .border(GmStroke.hairline, colors.border, shape),
         )
@@ -256,11 +262,14 @@ fun GmBottomNav(items: List<GmNavItem>, selectedIndex: Int, onSelect: (Int) -> U
                 contentAlignment = Alignment.Center,
             ) { Icon(current.icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(GmIconSize.lg)) }
         }
-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(NavBarHeight).selectableGroup()) {
+        Row(Modifier.align(Alignment.BottomStart).padding(bottom = system).fillMaxWidth().height(NavBarHeight).selectableGroup()) {
             items.forEachIndexed { index, item ->
                 val selected = index == selectedIndex
                 Column(
+                    // The tab itself carries its name: its label sits low in the bar, below where Android may end a
+                    // window's accessible area (above the system navigation), so the label alone could go unread.
                     Modifier.weight(1f).fillMaxHeight()
+                        .clearAndSetSemantics { contentDescription = item.label; role = Role.Tab; this.selected = selected; onClick { onSelect(index); true } }
                         .selectable(
                             selected = selected, interactionSource = null,
                             indication = ripple(bounded = false, radius = GmControlSize.lg / 2),
@@ -283,21 +292,24 @@ fun GmBottomNav(items: List<GmNavItem>, selectedIndex: Int, onSelect: (Int) -> U
 }
 
 /**
- * A pill with a round notch in its top edge, centred at [notchCenter] from the left: the notch has radius
- * [notchRadius] around a point on the top edge, joined to the edge by round shoulders of radius [shoulder].
+ * A bar with [corner] top corners and a square bottom, and a round notch in its top edge centred at [notchCenter]
+ * from the left: the notch has radius [notchRadius] around a point on the top edge, joined to the edge by round
+ * shoulders of radius [shoulder].
  */
-private class NotchedBarShape(private val notchCenter: Dp, private val notchRadius: Dp, private val shoulder: Dp) : Shape {
+private class NotchedBarShape(private val notchCenter: Dp, private val notchRadius: Dp, private val shoulder: Dp, private val corner: Dp) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
-        val r = size.height / 2
+        val r = corner.toPx()
         val cx = notchCenter.toPx()
         val d = notchRadius.toPx()
         val f = shoulder.toPx()
         // Shoulder circles sit f below the top edge, touching the notch circle: d + f from its centre.
         val dx = sqrt((d + f) * (d + f) - f * f)
         val touch = f * d / (d + f) // depth where each shoulder meets the notch
-        val pill = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r))) }
+        val bar = Path().apply {
+            addRoundRect(RoundRect(0f, 0f, size.width, size.height, topLeftCornerRadius = CornerRadius(r), topRightCornerRadius = CornerRadius(r)))
+        }
         // What the notch takes away: the space between the shoulders down to where they meet the notch, and the notch.
-        // Cutting it out of the pill (not tracing one outline) keeps the ends round when the notch sits at an end.
+        // Cutting it out of the bar (not tracing one outline) keeps the corners round when the notch sits at an end.
         val between = Path().apply { addRect(Rect(cx - dx, -size.height, cx + dx, touch)) }
         val shoulders = Path().apply {
             addOval(Rect(cx - dx - f, 0f, cx - dx + f, 2 * f))
@@ -305,7 +317,7 @@ private class NotchedBarShape(private val notchCenter: Dp, private val notchRadi
         }
         val notch = Path().apply { addOval(Rect(cx - d, -d, cx + d, d)) }
         val cut = Path.combine(PathOperation.Union, Path.combine(PathOperation.Difference, between, shoulders), notch)
-        val path = Path.combine(PathOperation.Difference, pill, cut)
+        val path = Path.combine(PathOperation.Difference, bar, cut)
         Outline.Generic(path)
     }
 }
