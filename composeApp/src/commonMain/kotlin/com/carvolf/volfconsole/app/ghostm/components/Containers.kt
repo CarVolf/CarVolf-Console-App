@@ -199,7 +199,7 @@ fun GmKeyValue(
 /**
  * A figure with its label and one hint line, as the web's StatCard. Figures shrink from 24 to 18sp in a
  * narrow card so they're never clipped. Put several in [GmStatGrid]. [hintTone] colours a trend ("+12%"),
- * [icon] adds a small tile above the label, [onClick] makes the card open its detail.
+ * [icon] goes in a small tile before the label, the figure below both; [onClick] makes the card open its detail.
  */
 @Composable
 fun GmStatCard(
@@ -215,8 +215,11 @@ fun GmStatCard(
     val colors = GmTheme.colors
     GmCard(modifier, compact = true, onClick = onClick) {
         Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
-            if (icon != null) GmIconTile(icon, size = GmControlSize.sm, modifier = Modifier.padding(bottom = GmSpacing.xs))
-            Text(label, style = GmType.body, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
+                if (icon != null) GmIconTile(icon, size = GmControlSize.xs)
+                // Two lines beside an icon, so a long label in a narrow card isn't cut off.
+                Text(label, style = GmType.body, color = colors.textMuted, maxLines = if (icon != null) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            }
             Text(value, style = GmType.h1.copy(fontSize = LocalStatFigure.current, fontFeatureSettings = "tnum"), color = colors.textPrimary, maxLines = 1)
             val hintColor = when {
                 hintIsError -> colors.errorText
