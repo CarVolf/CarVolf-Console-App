@@ -186,7 +186,7 @@ fun ServicesMasterContent(list: MasterList, modifier: Modifier = Modifier, viewM
             if (rows.isEmpty()) {
                 GmEmptyState("No ${list.title.lowercase()} yet. Add them in the console on the web.", icon = list.icon)
             } else {
-                LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = LocalGmBottomBarClearance.current)) {
+                LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(top = GmSpacing.md, bottom = LocalGmBottomBarClearance.current)) {
                     items(rows, key = { it.id }) { row ->
                         MasterListRow(row)
                     }

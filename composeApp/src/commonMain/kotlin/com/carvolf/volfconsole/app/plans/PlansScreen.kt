@@ -240,7 +240,7 @@ private fun AddonList(addons: List<AddonItem>, superAdmin: Boolean, onEdit: (Add
             GmEmptyState(if (superAdmin) "No add-ons yet. Add the first one." else "No add-ons yet.", icon = GmIcons.Package)
             return@Column
         }
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(bottom = (if (superAdmin) GmFabClearance else GmSpacing.none) + LocalGmBottomBarClearance.current)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = GmSpacing.page), contentPadding = PaddingValues(top = GmSpacing.md, bottom = (if (superAdmin) GmFabClearance else GmSpacing.none) + LocalGmBottomBarClearance.current)) {
             items(addons, key = { it.id }) { a ->
                 GmRecordCard(
                     a.name,
@@ -269,7 +269,8 @@ private fun Subscriptions(viewModel: PlansViewModel) {
     val status by viewModel.status.collectAsStateWithLifecycle()
     val state by viewModel.subscriptions.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = GmSpacing.page).padding(top = GmSpacing.sm), verticalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
+        // The bottom gap keeps the first card off the filters.
+        Column(Modifier.padding(horizontal = GmSpacing.page).padding(top = GmSpacing.sm, bottom = GmSpacing.md), verticalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
             GmSearchField(viewModel.query, placeholder = "Search garage name or code", onSearch = viewModel.subscriptions::reload)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(GmSpacing.sm)) {
                 SUB_FILTERS.forEach { key ->
