@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- windowBackground follows the app's Light or Dark on Android 12+ (values-night-v31/colors.xml); light before that. -->
     <style name="Theme.CarVolf" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/splash_background</item>
@@ -9,5 +9,8 @@
         <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.CarVolf</item>
+        <!-- Dark status and navigation bar icons on the light splash, light ones on the dark (night-v31) one. -->
+        <item name="android:windowLightStatusBar">@bool/splash_light_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/splash_light_bars</item>
     </style>
 </resources>

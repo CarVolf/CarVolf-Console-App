@@ -4,4 +4,6 @@
     <!-- Splash: matches the app background (ui/Theme.kt) so the hand-off to the first screen is seamless. -->
     <color name="splash_background">#F6F8F9</color>
     <color name="splash_ink">#202020</color>
+    <!-- The splash is light here, so its bars get dark icons. -->
+    <bool name="splash_light_bars">true</bool>
 </resources>
