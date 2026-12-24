@@ -70,14 +70,35 @@ class FingerprintSignInTest {
 
     @Test
     fun aKeyTheServerRefusesIsForgottenAndThePasswordIsNeeded() = runTest {
-        for (path in listOf("fingerprint/challenge", "fingerprint/sign-in")) {
-            val key = FakeKey("asha@carvolf.in")
-            val (fingerprint, _) = phone(key, mapOf(path to refused))
-            assertEquals(FingerprintResult.PasswordNeeded, fingerprint.signIn(), path)
-            assertNull(key.publicKey())
-            assertFalse(fingerprint.ready.value)
-            assertFalse(session.signedIn.value)
-        }
+        val key = FakeKey("asha@carvolf.in")
+        val (fingerprint, _) = phone(key, mapOf("fingerprint/challenge" to refused))
+        assertEquals(FingerprintResult.PasswordNeeded, fingerprint.signIn())
+        assertNull(key.publicKey())
+        assertNull(key.signed) // no pointless prompt
+        assertFalse(fingerprint.ready.value)
+        assertTrue(fingerprint.justEnded.value)
+        assertFalse(session.signedIn.value)
+    }
+
+    @Test
+    fun aLateSignatureKeepsTheKey() = runTest {
+        val key = FakeKey("asha@carvolf.in")
+        val (fingerprint, _) = phone(key, mapOf("fingerprint/sign-in" to refused))
+        assertIs<FingerprintResult.Failed>(fingerprint.signIn())
+        assertEquals("key1", key.publicKey())
+        assertTrue(fingerprint.ready.value)
+    }
+
+    @Test
+    fun aSignInTooOldToEnrolKeepsTheSession() = runTest {
+        session.saveToken("t.s")
+        val old = HttpStatusCode.Forbidden to """{"error":{"code":"recent_sign_in_required","message":"Sign in again."}}"""
+        val key = FakeKey()
+        val (fingerprint, _) = phone(key, mapOf("fingerprint" to old))
+        fingerprint.enrol("asha@carvolf.in")
+        assertNull(key.publicKey())
+        assertFalse(fingerprint.ready.value)
+        assertEquals("t.s", session.token())
     }
 
     @Test

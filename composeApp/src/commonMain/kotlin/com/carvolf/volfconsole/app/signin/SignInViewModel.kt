@@ -67,6 +67,7 @@ class SignInViewModel(
     private var pendingEmail: String? = null
 
     val fingerprintReady: StateFlow<Boolean> = fingerprint.ready
+    val fingerprintEnded: StateFlow<Boolean> = fingerprint.justEnded
 
     private var fingerprintAsked = false
 
@@ -85,7 +86,8 @@ class SignInViewModel(
                 // The app moves to the console as the session appears. This view model lives on: ready for next time.
                 FingerprintResult.SignedIn -> null.also { fingerprintAsked = false }
                 FingerprintResult.Cancelled -> null
-                FingerprintResult.PasswordNeeded -> "Fingerprint sign-in has ended on this phone. Sign in with your password once to turn it back on."
+                // The screen says so itself (fingerprintEnded).
+                FingerprintResult.PasswordNeeded -> null
                 is FingerprintResult.Failed -> result.message
             }
             _state.update { SignInState(error = error) }

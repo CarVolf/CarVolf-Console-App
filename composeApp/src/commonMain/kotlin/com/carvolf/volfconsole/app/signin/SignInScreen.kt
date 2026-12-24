@@ -73,6 +73,7 @@ private enum class LoginPage { SignIn, Code, ForgotPassword }
 fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), askFingerprint: Boolean = true, onExploreDemo: (() -> Unit)? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val fingerprintReady by viewModel.fingerprintReady.collectAsStateWithLifecycle()
+    val fingerprintEnded by viewModel.fingerprintEnded.collectAsStateWithLifecycle()
     LaunchedEffect(askFingerprint) { if (askFingerprint) viewModel.offerFingerprint() }
     val focus = LocalFocusManager.current
     // Once the password is accepted, Android's password manager (if any) offers to save the email and password.
@@ -166,6 +167,9 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), askFingerprint: B
 
                 when (page) {
                     LoginPage.SignIn -> GmFieldGroup {
+                        if (fingerprintEnded) {
+                            GmAlert("Fingerprint sign-in has ended on this phone. Sign in with your password once to turn it back on.", tone = Tone.Info)
+                        }
                         GmTextField(
                             state = viewModel.email, label = "Email", placeholder = "Enter email address",
                             kind = FieldKind.Email, imeAction = ImeAction.Next,

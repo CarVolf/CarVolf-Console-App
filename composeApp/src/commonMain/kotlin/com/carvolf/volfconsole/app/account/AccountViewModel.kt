@@ -37,6 +37,9 @@ class AccountViewModel(
     val biometricAvailable: Boolean = lock.isAvailable()
     val biometricEnabled: StateFlow<Boolean> = lock.enabled
 
+    /** The fingerprint can also sign in, not only open the app: the server has this phone's key. */
+    val fingerprintSignsIn: StateFlow<Boolean> = fingerprint.ready
+
     /** Light or Dark, for Account → Appearance; saved on the phone straight away. */
     val themeChoice: StateFlow<ThemeChoice> = theme.choice
 

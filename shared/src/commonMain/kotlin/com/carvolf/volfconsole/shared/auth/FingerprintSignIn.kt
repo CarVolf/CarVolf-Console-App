@@ -82,10 +82,20 @@ class FingerprintSignIn(private val api: ApiClient, private val auth: AuthReposi
     /** This phone can sign in with the fingerprint. */
     val ready: StateFlow<Boolean> = _ready
 
+    private val _justEnded = MutableStateFlow(false)
+
+    /** The key ended and the password is needed once: sign-in says why. Cleared by the next sign-in key. */
+    val justEnded: StateFlow<Boolean> = _justEnded
+
     suspend fun signIn(): FingerprintResult {
         val publicKey = key.publicKey()?.takeIf { key.email() != null } ?: return ended()
+        val challenge = try {
+            api.fingerprintChallenge(publicKey)
+        } catch (e: ApiException) {
+            // Only here does a refusal mean the key itself has ended.
+            return if (e.code == ApiException.FINGERPRINT_REFUSED) ended() else FingerprintResult.Failed(e.message)
+        }
         return try {
-            val challenge = api.fingerprintChallenge(publicKey)
             when (val signed = key.sign(MESSAGE_PREFIX + challenge)) {
                 is KeySignature.Signed -> {
                     auth.startSession(api.fingerprintSignIn(publicKey, challenge, signed.signature))
@@ -96,13 +106,16 @@ class FingerprintSignIn(private val api: ApiClient, private val auth: AuthReposi
                 is KeySignature.Failed -> FingerprintResult.Failed(signed.message)
             }
         } catch (e: ApiException) {
-            if (e.code == ApiException.FINGERPRINT_REFUSED) ended() else FingerprintResult.Failed(e.message)
+            // Refused at this step it may only be a prompt left open past the challenge's two minutes: keep the key. If
+            // it was revoked meanwhile, the next try's challenge says so.
+            FingerprintResult.Failed(if (e.code == ApiException.FINGERPRINT_REFUSED) "That took too long. Try again." else e.message)
         }
     }
 
     /**
      * Gives the server a key for the signed-in [email], unless it already has this phone's. Never fails the caller: a
-     * server without fingerprint sign-in, or no connection, just leaves it for the next time the app opens.
+     * server without fingerprint sign-in, no connection, or a sign-in more than 15 minutes old (the server's rule, so a
+     * stolen session can't make a key) just leaves it for after the next sign-in.
      */
     suspend fun enrol(email: String) {
         if (!key.isAvailable() || key.email()?.equals(email, ignoreCase = true) == true) return
@@ -111,6 +124,7 @@ class FingerprintSignIn(private val api: ApiClient, private val auth: AuthReposi
             api.enrolFingerprint(publicKey)
             key.keepFor(email)
             _ready.value = true
+            _justEnded.value = false
         } catch (_: ApiException) {
             forget()
         }
@@ -130,6 +144,7 @@ class FingerprintSignIn(private val api: ApiClient, private val auth: AuthReposi
 
     private fun ended(): FingerprintResult {
         forget()
+        _justEnded.value = true
         return FingerprintResult.PasswordNeeded
     }
 
