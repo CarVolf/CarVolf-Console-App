@@ -5,6 +5,7 @@ import com.carvolf.volfconsole.shared.api.ApiClient
 import com.carvolf.volfconsole.shared.api.ApiConfig
 import com.carvolf.volfconsole.shared.api.ApiException
 import com.carvolf.volfconsole.shared.api.BillingCycles
+import com.carvolf.volfconsole.shared.api.MOVE_GARAGES
 import com.carvolf.volfconsole.shared.api.PlanInput
 import com.carvolf.volfconsole.shared.api.forItsCycle
 import com.carvolf.volfconsole.shared.api.paiseToRupeeInput
@@ -107,12 +108,43 @@ class PlanWriteApiTest {
 
     @Test
     fun aRefusedCycleComesBackOnItsField() = runTest {
-        val message = "1 garage is on this plan with yearly billing. Move it first, or create a separate plan."
+        val message = "1 garage has asked for this plan with yearly billing. Approve or reject the request first."
         val engine = MockEngine {
             respond("""{"error":{"code":"validation_failed","message":"$message","fieldErrors":{"billingCycle":["$message"]}}}""", HttpStatusCode.UnprocessableEntity, jsonHeaders)
         }
         val e = assertFailsWith<ApiException> { client(engine).savePlan("p1", plan.copy(billingCycle = "monthly").forItsCycle()) }
         assertEquals(listOf(message), e.fieldErrors["billingCycle"])
+    }
+
+    @Test
+    fun aCycleThatMovesGaragesNamesThemAndIsSentAgainOnceConfirmed() = runTest {
+        val bodies = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            bodies += request.body.toByteArray().decodeToString()
+            if (bodies.size == 1) {
+                respond("""{"error":{"code":"validation_failed","message":"2 garages on this plan will move from monthly to yearly billing. Confirm to save.","fieldErrors":{"moveGarages":["Balaji Auto Works","Kulkarni Auto Care"]}}}""", HttpStatusCode.UnprocessableEntity, jsonHeaders)
+            } else {
+                respond("""{"data":{"id":"p1"},"message":"Pro saved. 2 garages moved to its new billing."}""", HttpStatusCode.OK, jsonHeaders)
+            }
+        }
+        val input = plan.copy(billingCycle = "yearly").forItsCycle()
+        val api = client(engine)
+        val e = assertFailsWith<ApiException> { api.savePlan("p1", input) }
+        assertEquals(listOf("Balaji Auto Works", "Kulkarni Auto Care"), e.fieldErrors[MOVE_GARAGES])
+        assertEquals("Pro saved. 2 garages moved to its new billing.", api.savePlan("p1", input.copy(moveGarages = true)))
+        assertTrue("moveGarages" !in bodies[0], bodies[0])
+        assertEquals(bodies[0].dropLast(1) + ""","moveGarages":true}""", bodies[1])
+    }
+
+    @Test
+    fun theMoveQuestionSaysWhatHappensAndToWhom() {
+        assertEquals("Move 1 garage to Infinite billing?", BillingCycles.moveTitle(1, "infinite"))
+        assertEquals("Move 6 garages to Yearly billing?", BillingCycles.moveTitle(6, "yearly"))
+        assertTrue(BillingCycles.moveDescription(listOf("A"), from = null, to = "infinite").startsWith("They keep this plan free, with no expiry."))
+        assertTrue("A paid period starts today" in BillingCycles.moveDescription(listOf("A"), from = "infinite", to = "monthly"))
+        val six = BillingCycles.moveDescription(listOf("A", "B", "C", "D", "E", "F"), from = "monthly", to = "yearly")
+        assertTrue("keep their current end date" in six)
+        assertTrue(six.endsWith("A, B, C, D, E and 1 more"), six)
     }
 
     @Test

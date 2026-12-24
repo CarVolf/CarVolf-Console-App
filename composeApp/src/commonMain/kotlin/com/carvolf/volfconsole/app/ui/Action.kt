@@ -31,7 +31,7 @@ class ActionRunner(private val scope: CoroutineScope) {
                 onDone()
                 _toasts.send(message)
             } catch (e: ApiException) {
-                onError(ActionError(e.message, e.fieldErrors.mapValues { it.value.firstOrNull().orEmpty() }))
+                onError(ActionError(e.message, e.fieldErrors.mapValues { it.value.firstOrNull().orEmpty() }, e.fieldErrors))
             } finally {
                 _busy.value = false
             }
@@ -39,5 +39,6 @@ class ActionRunner(private val scope: CoroutineScope) {
     }
 }
 
-/** Why a write was refused: [message] for the dialog, [fields] for the field it names ("reason", "note", "stale"). */
-data class ActionError(val message: String, val fields: Map<String, String> = emptyMap())
+/** Why a write was refused: [message] for the dialog, [fields] for the field it names ("reason", "note", "stale").
+ * [all] has every message of a field, for one that lists things (the garages a plan edit would move). */
+data class ActionError(val message: String, val fields: Map<String, String> = emptyMap(), val all: Map<String, List<String>> = emptyMap())
