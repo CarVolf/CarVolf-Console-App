@@ -9,8 +9,8 @@ import androidx.compose.ui.unit.dp
 
 /*
  * The CarVolf Console wordmark, generated from design's Splash_Console.svg (1568x451, CONSOLE lettering
- * already outlined), cropped to the artwork plus 16 units a side. The same artwork is the Android splash
- * (androidApp/src/main/res/drawable/splash_logo.xml). Brand colours are fixed; the dark lettering takes
+ * already outlined), cropped to the artwork plus 16 units a side. The opening scene has its own, newer copy
+ * (SplashArt.kt), whose CONSOLE row sits a little lower. Brand colours are fixed; the dark lettering takes
  * [ink] so the logo reads in dark mode (the web's white variant uses #F6F8F9). Regenerate rather than
  * hand-edit the path data.
  */

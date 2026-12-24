@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The system splash's icon: nothing. The logo is drawn by the app's own animated splash. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <size android:width="240dp" android:height="240dp" />
+    <solid android:color="@android:color/transparent" />
+</shape>

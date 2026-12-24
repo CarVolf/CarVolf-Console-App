@@ -68,8 +68,9 @@ adb shell am start -n com.carvolf.volfconsole.debug/com.carvolf.volfconsole.andr
 
 Look at what you changed on a device before calling UI work done; a passing build doesn't show layout bugs.
 
-**One activity.** `MainActivity` is the launcher and shows the splash itself (`installSplashScreen()`, theme
-`Theme.CarVolf.Starting`). Never add a separate splash activity: two launch activities show the splash twice.
+**One activity.** `MainActivity` is the launcher and shows the splash itself: the system splash (`installSplashScreen()`,
+theme `Theme.CarVolf.Starting`) is an empty background, and the animation is `app/splash/SplashScreen.kt`, drawn over
+the app in Compose. Never add a separate splash activity: two launch activities show the splash twice.
 
 ## Design system (GhostM): read `docs/design-system.md` before building a screen
 

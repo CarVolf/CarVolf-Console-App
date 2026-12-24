@@ -4,10 +4,12 @@
         <item name="android:windowBackground">@color/splash_background</item>
     </style>
 
-    <!-- Launch theme: the system splash (AndroidX SplashScreen, API 23+), then Theme.CarVolf. -->
+    <!-- Launch theme: the system splash (AndroidX SplashScreen, API 23+), then Theme.CarVolf. It shows only the
+         background: the animated splash in Compose starts from an empty screen. Without an icon set here, Android
+         would show the launcher icon. -->
     <style name="Theme.CarVolf.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_empty</item>
         <item name="postSplashScreenTheme">@style/Theme.CarVolf</item>
         <!-- Dark status and navigation bar icons on the light splash, light ones on the dark (night-v31) one. -->
         <item name="android:windowLightStatusBar">@bool/splash_light_bars</item>
