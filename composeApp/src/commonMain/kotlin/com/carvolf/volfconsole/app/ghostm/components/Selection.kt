@@ -74,7 +74,8 @@ fun GmCheckbox(
     }
 }
 
-data class GmOption<T>(val value: T, val label: String, val description: String? = null, val enabled: Boolean = true)
+/** [spoken] is what a screen reader says for a [label] that is a symbol; [GmSelectField] reads it. */
+data class GmOption<T>(val value: T, val label: String, val description: String? = null, val enabled: Boolean = true, val spoken: String? = null)
 
 /** One choice from a short list (up to about five); longer lists use [GmSelectField]. */
 @Composable

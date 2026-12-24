@@ -50,6 +50,7 @@ import com.carvolf.volfconsole.app.ui.formatDate
 import com.carvolf.volfconsole.app.ui.formatNumber
 import com.carvolf.volfconsole.app.ui.localStatusGroup
 import com.carvolf.volfconsole.app.ui.tone
+import com.carvolf.volfconsole.shared.api.BillingCycles
 import com.carvolf.volfconsole.shared.api.GarageRow
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -161,7 +162,7 @@ private fun GarageCard(garage: GarageRow, onClick: () -> Unit) {
             GmFact("Owner", garage.ownerName, GmIcons.User),
             GmFact("Location", listOfNotNull(garage.city, garage.state).joinToString(", ").ifEmpty { null }, GmIcons.MapPin),
             GmFact("Plan", (garage.planName ?: "No plan"), GmIcons.Package),
-            GmFact("Cycle", garage.cycle?.replaceFirstChar(Char::uppercase), GmIcons.CalendarDays),
+            GmFact("Cycle", garage.cycle?.let(BillingCycles::label), GmIcons.CalendarDays, spoken = BillingCycles.spoken(garage.cycle)),
             GmFact("Vehicles", formatNumber(garage.vehicles), GmIcons.Car),
         ),
         footer = formatDate(garage.createdAt)?.let { "Joined $it" },
