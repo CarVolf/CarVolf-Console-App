@@ -4,6 +4,7 @@ import com.carvolf.volfconsole.shared.api.ApiClient
 import com.carvolf.volfconsole.shared.api.ApiException
 import com.carvolf.volfconsole.shared.api.CodeMethod
 import com.carvolf.volfconsole.shared.api.Me
+import com.carvolf.volfconsole.shared.api.SignedIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -36,6 +37,13 @@ class AuthRepository(private val api: ApiClient, private val session: SessionSto
     /** The last /me read for this session (null until read, and after sign-out). */
     val current: StateFlow<Me?> = _current
 
+    /**
+     * The person signed out or chose the password themselves, so sign-in doesn't ask for the fingerprint until they
+     * tap it. False after a session that ended on its own, and when the app starts again.
+     */
+    var leftOnPurpose: Boolean = false
+        private set
+
     /** The email of the last sign-in on this phone, or null. */
     val lastEmail: String? get() = session.lastEmail()
 
@@ -66,7 +74,14 @@ class AuthRepository(private val api: ApiClient, private val session: SessionSto
         return result.deviceToken.takeIf { trustDevice && method == CodeMethod.Authenticator }
     }
 
+    /** Stores a session from a fingerprint sign-in ([FingerprintSignIn]). */
+    internal fun startSession(signedIn: SignedIn) {
+        session.saveLastEmail(signedIn.user.email)
+        store(signedIn.token)
+    }
+
     private fun store(token: String) {
+        leftOnPurpose = false
         session.clear()
         _current.value = null
         session.saveToken(token)
@@ -79,12 +94,14 @@ class AuthRepository(private val api: ApiClient, private val session: SessionSto
      * (a fingerprint-locked one the person chose not to unlock); it expires on the server on its own.
      */
     fun forgetOnThisDevice() {
+        leftOnPurpose = true
         session.clear()
         _current.value = null
     }
 
     /** Ends the session on the server when it can; forgets it on the device either way. */
     suspend fun signOut() {
+        leftOnPurpose = true
         try {
             api.signOut()
         } catch (_: ApiException) {

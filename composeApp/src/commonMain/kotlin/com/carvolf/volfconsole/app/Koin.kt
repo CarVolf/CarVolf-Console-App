@@ -9,6 +9,9 @@ import com.carvolf.volfconsole.app.signin.TrustedDevice
 import com.carvolf.volfconsole.shared.api.ApiClient
 import com.carvolf.volfconsole.shared.api.ApiConfig
 import com.carvolf.volfconsole.shared.auth.AuthRepository
+import com.carvolf.volfconsole.shared.auth.FingerprintKey
+import com.carvolf.volfconsole.shared.auth.FingerprintSignIn
+import com.carvolf.volfconsole.shared.auth.NoFingerprintKey
 import com.carvolf.volfconsole.shared.auth.SessionStore
 import com.carvolf.volfconsole.app.approvals.ApprovalsViewModel
 import com.carvolf.volfconsole.app.branding.BrandingViewModel
@@ -38,6 +41,7 @@ fun appModule(
     biometricLock: BiometricLock = NoBiometricLock,
     trustedDevice: TrustedDevice = NoTrustedDevice,
     themeSetting: ThemeSetting = InMemoryThemeSetting(),
+    fingerprintKey: FingerprintKey = NoFingerprintKey,
 ) = module {
     single { config }
     single { session }
@@ -47,6 +51,7 @@ fun appModule(
     single { themeSetting }
     single { ApiClient(get(), get()) }
     single { AuthRepository(get(), get()) }
+    single { FingerprintSignIn(get(), get(), fingerprintKey) }
     viewModelOf(::SignInViewModel)
     viewModelOf(::AccountViewModel)
     viewModelOf(::GaragesViewModel)

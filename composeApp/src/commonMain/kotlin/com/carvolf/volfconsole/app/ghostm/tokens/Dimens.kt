@@ -128,6 +128,8 @@ object GmMotion {
     const val chart = 900
     const val chartDelay = 80
     const val chartStagger = 60
+    /** One pass of the loading logo: the stripes clear, fill from the left, then hold. */
+    const val loader = 1600
 
     /** Standard: controls and anything entering (web --ease-standard). */
     val easeOut = CubicBezierEasing(0.2f, 0f, 0f, 1f)

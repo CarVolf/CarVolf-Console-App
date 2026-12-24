@@ -91,6 +91,33 @@ class ApiClient(
             }
         }
 
+    /** Registers this phone's sign-in key ([publicKey], base64 SPKI) for the signed-in admin. */
+    suspend fun enrolFingerprint(publicKey: String) {
+        write("$BASE/auth/fingerprint", FingerprintKeyRequest(publicKey))
+    }
+
+    suspend fun forgetFingerprint(publicKey: String) {
+        write("$BASE/auth/fingerprint/forget", FingerprintKeyRequest(publicKey))
+    }
+
+    /** What this phone's key must sign, once, within two minutes. */
+    suspend fun fingerprintChallenge(publicKey: String): String =
+        call(FingerprintChallenge.serializer(), authenticated = false) {
+            http.post("$BASE/auth/fingerprint/challenge") {
+                contentType(ContentType.Application.Json)
+                setBody(FingerprintKeyRequest(publicKey))
+            }
+        }.challenge
+
+    /** The signed [challenge] for a new session, with no password or code. */
+    suspend fun fingerprintSignIn(publicKey: String, challenge: String, signature: String): SignedIn =
+        call(SignedIn.serializer(), authenticated = false) {
+            http.post("$BASE/auth/fingerprint/sign-in") {
+                contentType(ContentType.Application.Json)
+                setBody(FingerprintSignInRequest(publicKey, challenge, signature))
+            }
+        }
+
     suspend fun signOut() {
         call(JsonElement.serializer(), authenticated = true) {
             http.post("$BASE/auth/sign-out") { withSession() }

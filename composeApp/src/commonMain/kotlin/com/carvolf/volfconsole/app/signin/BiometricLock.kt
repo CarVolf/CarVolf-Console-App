@@ -18,8 +18,9 @@ sealed interface UnlockResult {
 
 /**
  * "Unlock with fingerprint": the stored session token is sealed with a device key that only opens after the
- * person's fingerprint (or phone PIN), so the app asks for it when it opens. The password is never stored;
- * signing in still takes the password, and the setting is switched on from Account, never the sign-in screen.
+ * person's fingerprint (or phone PIN), so the app asks for it when it opens. The password is never stored,
+ * and the setting is switched on from Account, never the sign-in screen. With it on, FingerprintSignIn (shared) also
+ * gets a new session once the old one has ended.
  * Platform code implements it (Android: Keystore and BiometricPrompt).
  */
 interface BiometricLock {

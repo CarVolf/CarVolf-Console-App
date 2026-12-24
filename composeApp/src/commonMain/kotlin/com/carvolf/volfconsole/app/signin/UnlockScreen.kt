@@ -31,6 +31,9 @@ import com.carvolf.volfconsole.app.ghostm.tokens.GmLayout
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
 import com.carvolf.volfconsole.app.ghostm.tokens.GmType
 import com.carvolf.volfconsole.app.ghostm.tokens.Tone
+import com.carvolf.volfconsole.shared.auth.FingerprintResult
+import com.carvolf.volfconsole.shared.auth.FingerprintSignIn
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 /**
@@ -39,8 +42,9 @@ import kotlinx.coroutines.launch
  * session on this phone and goes to sign-in.
  */
 @Composable
-fun UnlockScreen(lock: BiometricLock, onUsePassword: () -> Unit) {
+fun UnlockScreen(lock: BiometricLock, fingerprint: FingerprintSignIn, onUsePassword: () -> Unit) {
     val colors = GmTheme.colors
+    val signsIn by fingerprint.ready.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -50,6 +54,17 @@ fun UnlockScreen(lock: BiometricLock, onUsePassword: () -> Unit) {
         busy = true
         error = null
         scope.launch {
+            // The locked session has usually ended (30 idle minutes), so get a new one with the same fingerprint
+            // rather than open the old one and ask again.
+            if (signsIn) {
+                when (val result = fingerprint.signIn()) {
+                    FingerprintResult.SignedIn, FingerprintResult.Cancelled -> Unit
+                    is FingerprintResult.Failed -> error = result.message
+                    FingerprintResult.PasswordNeeded -> onUsePassword()
+                }
+                busy = false
+                return@launch
+            }
             when (val result = lock.unlock()) {
                 UnlockResult.Unlocked, UnlockResult.Cancelled -> Unit
                 is UnlockResult.Failed -> error = result.message
@@ -73,7 +88,7 @@ fun UnlockScreen(lock: BiometricLock, onUsePassword: () -> Unit) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
                     Text("CarVolf Console is Locked", style = GmType.h3, color = colors.textPrimary, textAlign = TextAlign.Center)
                     Text(
-                        "Use your fingerprint or phone PIN to open it.",
+                        if (signsIn) "Use your fingerprint to open it." else "Use your fingerprint or phone PIN to open it.",
                         style = GmType.body, color = colors.textSecondary, textAlign = TextAlign.Center,
                     )
                 }

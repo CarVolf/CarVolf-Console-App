@@ -126,9 +126,16 @@ private fun Security(viewModel: AccountViewModel, signedInEmail: String?) {
                 GmSwitch(
                     checked = enabled,
                     onCheckedChange = viewModel::setBiometric,
-                    label = "Unlock with Fingerprint",
-                    description = "Ask for your fingerprint or phone PIN each time the app opens. Your password isn't stored.",
+                    label = "Sign In with Fingerprint",
+                    description = "Open the app and sign in with your fingerprint instead of your password and code. Your password isn't stored.",
                 )
+                val signsIn by viewModel.fingerprintSignsIn.collectAsStateWithLifecycle()
+                if (enabled && !signsIn) {
+                    Text(
+                        "For your security, this finishes turning on the next time you sign in with your password.",
+                        style = GmType.caption, color = GmTheme.colors.textMuted,
+                    )
+                }
                 message?.let { GmAlert(it, tone = Tone.Error) }
             }
             trustedEmail?.let { TrustedPhone(it, signedInEmail, onForget = viewModel::forgetThisPhone) }

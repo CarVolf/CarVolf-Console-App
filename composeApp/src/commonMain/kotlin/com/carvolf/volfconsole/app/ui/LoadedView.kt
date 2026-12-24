@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import com.carvolf.volfconsole.app.ghostm.components.GmErrorState
 import com.carvolf.volfconsole.app.ghostm.components.GmLoadingState
 
-/** A [Loadable] on screen: spinner, error with Try Again, or [content] with pull to refresh. */
+/** A [Loadable] on screen: the loading logo, error with Try Again, or [content] with pull to refresh. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> LoadedView(loadable: Loadable<T>, state: Loaded<T>, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {

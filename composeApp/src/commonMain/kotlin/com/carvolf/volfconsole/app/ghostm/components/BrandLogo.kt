@@ -16,7 +16,8 @@ import com.carvolf.volfconsole.app.ghostm.tokens.consoleBadge
 import com.carvolf.volfconsole.app.ghostm.tokens.GmControlSize
 
 /**
- * The only way to show the CarVolf Console wordmark (the same artwork as the splash). The lettering
+ * The only way to show the CarVolf Console wordmark (the same artwork as the splash), except while something loads
+ * ([GmLogoLoader]). The lettering
  * follows light and dark like the web's dark and white logo files; never recolour, crop or redraw it.
  * Minimum width 112dp.
  *

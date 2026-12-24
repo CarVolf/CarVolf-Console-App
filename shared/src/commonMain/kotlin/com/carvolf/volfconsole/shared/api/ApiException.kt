@@ -26,6 +26,7 @@ class ApiException(
         const val INVALID_CREDENTIALS = "invalid_credentials"
         const val INVALID_CODE = "invalid_code"
         const val CHALLENGE_EXPIRED = "challenge_expired"
+        const val FINGERPRINT_REFUSED = "fingerprint_refused"
         const val MFA_LOCKED = "mfa_locked"
         const val MFA_SETUP_REQUIRED = "mfa_setup_required"
         const val PASSWORD_CHANGE_REQUIRED = "password_change_required"
