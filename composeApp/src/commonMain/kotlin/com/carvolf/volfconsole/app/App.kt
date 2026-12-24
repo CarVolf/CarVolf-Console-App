@@ -50,6 +50,7 @@ import com.carvolf.volfconsole.app.sections.SectionScreen
 import com.carvolf.volfconsole.app.signin.BiometricLock
 import com.carvolf.volfconsole.app.signin.SignInScreen
 import com.carvolf.volfconsole.app.signin.UnlockScreen
+import com.carvolf.volfconsole.app.splash.SplashScreen
 import com.carvolf.volfconsole.shared.api.ApiException
 import com.carvolf.volfconsole.shared.auth.AuthRepository
 import kotlinx.coroutines.launch
@@ -65,6 +66,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import com.carvolf.volfconsole.app.ghostm.GmTheme
@@ -108,12 +110,16 @@ private fun NavDestination.tabSection(): ConsoleSection? = when {
 /** One garage's features. */
 @Serializable data class GarageFeaturesRoute(val id: String)
 
+/** [SplashScreen] over the app: playing, fading out, gone. */
+private enum class SplashStage { Playing, Leaving, Done }
+
 private val ACCOUNT_ITEM = GmNavItem("Account", GmIcons.User)
 
 /**
  * Root: sign-in until a session exists, then the console. A 401 anywhere returns to sign-in. A session locked with
  * "Unlock with fingerprint" shows [UnlockScreen] first. Debug builds can browse the shell without a session
- * ("Explore Demo"); [startSection] (a [ConsoleSection] name from the launch intent) opens that demo on one area.
+ * ("Explore Demo"); [startSection] (a [ConsoleSection] name from the launch intent) opens that demo on one area,
+ * without the opening [SplashScreen].
  */
 @Composable
 fun App(startSection: String? = null) {
@@ -126,11 +132,22 @@ fun App(startSection: String? = null) {
         val signedIn by auth.signedIn.collectAsStateWithLifecycle()
         val locked by lock.locked.collectAsStateWithLifecycle()
         var demo by rememberSaveable { mutableStateOf(environment.developerTools && startSection != null) }
-        when {
-            signedIn && locked -> UnlockScreen(lock, onUsePassword = auth::forgetOnThisDevice)
-            signedIn -> SignedIn()
-            demo -> Main(startSection = startSection, onExitDemo = { demo = false })
-            else -> SignInScreen(onExploreDemo = if (environment.developerTools) ({ demo = true }) else null)
+        // Once per launch: saved, so turning the phone or coming back to a restored app doesn't replay it.
+        var splash by rememberSaveable { mutableStateOf(if (startSection == null) SplashStage.Playing else SplashStage.Done) }
+        Box(Modifier.fillMaxSize()) {
+            // The app starts underneath, so its first load runs during the splash; screen readers get it when the splash goes.
+            Box(if (splash == SplashStage.Playing) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) {
+                when {
+                    // The unlock screen asks for the fingerprint as soon as it opens, so it waits for the splash.
+                    signedIn && locked -> if (splash != SplashStage.Playing) UnlockScreen(lock, onUsePassword = auth::forgetOnThisDevice)
+                    signedIn -> SignedIn()
+                    demo -> Main(startSection = startSection, onExitDemo = { demo = false })
+                    else -> SignInScreen(onExploreDemo = if (environment.developerTools) ({ demo = true }) else null)
+                }
+            }
+            if (splash != SplashStage.Done) {
+                SplashScreen(onLeaving = { splash = SplashStage.Leaving }, onFinished = { splash = SplashStage.Done })
+            }
         }
     }
 }
