@@ -55,8 +55,9 @@ CI (`.github/workflows/build.yml`) runs the Android tests and debug build (on Li
 and every push to `main`. Actions minutes are limited, and macOS minutes cost 10x, so:
 
 - A pull request compiles for iOS only when it has the `ios` label. Leave it off when the local
-  iOS compile passed; add it when you could not run that. Pushes to `main` and
-  hand-started runs still compile for iOS, so an iOS break shows up there after merge.
+  iOS compile passed; add it when you could not run that. Pushes to `main` don't compile for iOS (since
+  24 Dec 2026: GitHub often had no free Mac), so nothing on GitHub catches an iOS break after a merge. The local
+  compile is the check: never skip it. Before a release, start the build by hand (Actions → Build → Run workflow).
 - Draft pull requests and changes that touch only Markdown, `docs/` or `.claude/` run nothing.
 - The debug APK is uploaded only from `main` and hand-started runs, not from pull requests.
 
