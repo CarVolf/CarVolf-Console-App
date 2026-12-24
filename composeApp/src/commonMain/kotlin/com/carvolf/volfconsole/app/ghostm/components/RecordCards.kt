@@ -187,8 +187,9 @@ fun GmServiceCard(
  * else (a comparison, buttons). Without a [code] the title takes the top line. Compact padding, so a list of them
  * stays scannable; space cards [GmSpacing.md] apart instead of dividers.
  */
-/** One label–value fact on a [GmRecordCard]; a null [value] is left out. [icon] (Lucide, muted) goes before it. */
-data class GmFact(val label: String, val value: String?, val icon: ImageVector? = null)
+/** One label–value fact on a [GmRecordCard]; a null [value] is left out. [icon] (Lucide, muted) goes before it. [spoken]
+ * is what a screen reader says for a [value] that is a symbol. */
+data class GmFact(val label: String, val value: String?, val icon: ImageVector? = null, val spoken: String? = null)
 
 @Composable
 fun GmRecordCard(
@@ -224,7 +225,7 @@ fun GmRecordCard(
                         pair.forEach { f ->
                             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
                                 if (f.icon != null) Icon(f.icon, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(GmIconSize.sm))
-                                Fact(f.label, f.value!!, Modifier.weight(1f), small = true)
+                                Fact(f.label, f.value!!, Modifier.weight(1f).spokenAs(f.spoken?.let { "${f.label}: $it" }), small = true)
                             }
                         }
                         if (pair.size == 1) Box(Modifier.weight(1f))

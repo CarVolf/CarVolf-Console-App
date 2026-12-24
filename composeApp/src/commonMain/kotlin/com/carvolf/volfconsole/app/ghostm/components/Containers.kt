@@ -177,6 +177,7 @@ fun GmKeyValue(
     modifier: Modifier = Modifier,
     mono: Boolean = false,
     numeric: Boolean = false,
+    spoken: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = GmTheme.colors
@@ -190,7 +191,7 @@ fun GmKeyValue(
                 else -> GmType.body
             },
             color = colors.textPrimary,
-            modifier = Modifier.weight(0.6f),
+            modifier = Modifier.weight(0.6f).spokenAs(spoken),
         )
         trailing?.invoke()
     }

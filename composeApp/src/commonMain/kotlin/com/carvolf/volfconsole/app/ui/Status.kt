@@ -142,7 +142,7 @@ object Statuses {
         "past_due" to ("Past Due" tone Tone.Error), "cancelled" to ("Cancelled" tone Tone.Neutral), "expired" to ("Expired" tone Tone.Neutral),
     )
 
-    val planBadge = group("popular" to ("Popular" tone Tone.Neutral), "current" to ("Current" tone Tone.Info), "infinite" to ("Infinite" tone Tone.Neutral))
+    val planBadge = group("popular" to ("Popular" tone Tone.Neutral), "current" to ("Current" tone Tone.Info), "infinite" to ("∞" tone Tone.Neutral))
 
     val approvalStatus = group("pending" to ("Pending" tone Tone.Warning), "approved" to ("Approved" tone Tone.Success), "rejected" to ("Rejected" tone Tone.Error))
 

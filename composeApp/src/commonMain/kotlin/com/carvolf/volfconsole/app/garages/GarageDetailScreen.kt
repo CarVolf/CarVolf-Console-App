@@ -39,6 +39,7 @@ import com.carvolf.volfconsole.app.ui.StatusBadge
 import com.carvolf.volfconsole.app.ui.Statuses
 import com.carvolf.volfconsole.app.ui.formatDate
 import com.carvolf.volfconsole.app.ui.formatDateTime
+import com.carvolf.volfconsole.shared.api.BillingCycles
 import com.carvolf.volfconsole.shared.api.GarageDetail
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -135,7 +136,8 @@ private fun GarageDetailContent(g: GarageDetail, onOpenFeatures: (() -> Unit)?, 
                 } else {
                     GmKeyValue(
                         "Plan",
-                        listOfNotNull(plan.name, plan.cycle?.replaceFirstChar(Char::uppercase)).joinToString(", "),
+                        listOfNotNull(plan.name, plan.cycle?.let(BillingCycles::label)).joinToString(", "),
+                        spoken = BillingCycles.spoken(plan.cycle)?.let { listOfNotNull(plan.name, it).joinToString(", ") },
                         trailing = plan.status?.let { { StatusBadge(Statuses.subscriptionStatus, it) } },
                     )
                 }

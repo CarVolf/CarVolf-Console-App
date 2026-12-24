@@ -50,11 +50,6 @@ internal val ADDON_UNITS = listOf(
     "gb" to "Per GB",
 )
 
-private val CYCLE_OPTIONS: List<GmOption<String?>> = BillingCycles.all.map { GmOption(it, BillingCycles.label(it)) }
-
-/** Kept by plans made before 24 Dec 2026 until one cycle is chosen; a new plan can't have it. */
-private val BOTH_CYCLES = GmOption<String?>(null, "Monthly and Yearly")
-
 internal fun addonUnitLabel(unit: String) = ADDON_UNITS.firstOrNull { it.first == unit }?.second ?: unit.replace('_', ' ')
 
 private const val CODE_MAX = 32
@@ -170,7 +165,9 @@ internal fun PlanFormDialog(
             inputTransformation = InputTransformation.maxLengthTrim(DESCRIPTION_MAX),
         )
         GmSelectField(
-            if (plan != null && plan.billingCycle == null) CYCLE_OPTIONS + BOTH_CYCLES else CYCLE_OPTIONS, billingCycle,
+            BillingCycles.choices(both = plan != null && plan.billingCycle == null)
+                .map { GmOption(it, BillingCycles.label(it), spoken = BillingCycles.spoken(it)) },
+            billingCycle,
             onSelect = { billingCycle = it }, label = "Billing Cycle", required = true, error = field("billingCycle"), enabled = !busy,
             helper = if (infinite) "Internal use: free, never expires, and garages can't see it." else null,
         )

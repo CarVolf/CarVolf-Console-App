@@ -86,7 +86,7 @@ fun <T> GmSelectField(
         Box(Modifier.onSizeChanged { width = with(density) { it.width.toDp() } }) {
             PickerTrigger(
                 text = current?.label, placeholder = placeholder, icon = GmIcons.ChevronDown, focused = open,
-                error = error, enabled = enabled, size = size, label = label, onClick = { open = true },
+                error = error, enabled = enabled, size = size, label = label, spoken = current?.spoken, onClick = { open = true },
             )
             GmMenu(expanded = open, onDismiss = { open = false }, modifier = Modifier.width(width)) {
                 options.forEach { option ->
@@ -95,6 +95,7 @@ fun <T> GmSelectField(
                         onClick = { open = false; onSelect(option.value) },
                         enabled = option.enabled,
                         trailingIcon = if (option.value == selected) GmIcons.Check else null,
+                        spoken = option.spoken,
                     )
                 }
             }
@@ -156,12 +157,13 @@ private fun PickerTrigger(
     size: FieldSize,
     label: String?,
     onClick: () -> Unit,
+    spoken: String? = null,
 ) {
     Box(
         Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.DropdownList, onClick = onClick).semantics(mergeDescendants = true) {
             role = Role.DropdownList
             if (label != null) contentDescription = label
-            stateDescription = text ?: "Not set"
+            stateDescription = spoken ?: text ?: "Not set"
             if (error != null) error(error)
         },
     ) {
@@ -170,7 +172,7 @@ private fun PickerTrigger(
             leadingIcon = null, prefix = null, suffix = null,
             trailing = { Icon(icon, contentDescription = null, tint = GmTheme.colors.textMuted, modifier = Modifier.padding(end = GmSpacing.sm).size(GmIconSize.sm)) },
             placeholder = if (text == null) placeholder else null,
-            inner = { if (text != null) Text(text, style = GmType.body, color = if (enabled) GmTheme.colors.textPrimary else GmTheme.colors.disabledText, maxLines = 1) },
+            inner = { if (text != null) Text(text, style = GmType.body, color = if (enabled) GmTheme.colors.textPrimary else GmTheme.colors.disabledText, maxLines = 1, modifier = Modifier.spokenAs(spoken)) },
         )
     }
 }
@@ -210,11 +212,12 @@ fun GmMenuItem(
     trailingIcon: ImageVector? = null,
     destructive: Boolean = false,
     enabled: Boolean = true,
+    spoken: String? = null,
 ) {
     val colors = GmTheme.colors
     val tint = if (destructive) colors.errorText else colors.textPrimary
     DropdownMenuItem(
-        text = { Text(text, style = GmType.body) },
+        text = { Text(text, style = GmType.body, modifier = Modifier.spokenAs(spoken)) },
         onClick = onClick,
         enabled = enabled,
         leadingIcon = leadingIcon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(GmIconSize.sm)) } },

@@ -10,10 +10,24 @@ object BillingCycles {
     const val YEARLY = "yearly"
     const val INFINITE = "infinite"
 
-    /** What a plan can be sold on, in the form's order. */
+    /** What a plan can be sold on. */
     val all = listOf(MONTHLY, YEARLY, INFINITE)
 
-    fun label(cycle: String) = cycle.replaceFirstChar(Char::uppercase)
+    /**
+     * The form's choices, infinite always last. [both] adds monthly and yearly together (null), which a plan made before
+     * 24 Dec 2026 keeps until one cycle is chosen.
+     */
+    fun choices(both: Boolean): List<String?> = listOf(MONTHLY, YEARLY) + (if (both) listOf(null) else emptyList()) + INFINITE
+
+    /** Infinite is the symbol ∞ in lists, badges and facts; say [spoken] to a screen reader. Sentences use the word. */
+    fun label(cycle: String?) = when (cycle) {
+        null -> "Monthly and Yearly"
+        INFINITE -> "∞"
+        else -> cycle.replaceFirstChar(Char::uppercase)
+    }
+
+    /** What a screen reader says for a [label] that is a symbol; null when the label reads as it is. */
+    fun spoken(cycle: String?) = if (cycle == INFINITE) "Infinite" else null
 
     /** Whether a plan with this [billingCycle] is sold on [cycle]. */
     fun offers(billingCycle: String?, cycle: String) = if (billingCycle == null) cycle != INFINITE else billingCycle == cycle

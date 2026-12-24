@@ -41,6 +41,7 @@ import com.carvolf.volfconsole.app.ghostm.components.GmSearchField
 import com.carvolf.volfconsole.app.ghostm.components.GmStatCard
 import com.carvolf.volfconsole.app.ghostm.components.GmStatGrid
 import com.carvolf.volfconsole.app.ghostm.components.GmStatusBadge
+import com.carvolf.volfconsole.app.ghostm.components.spokenAs
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
 import com.carvolf.volfconsole.app.ghostm.tokens.Tone
 import com.carvolf.volfconsole.app.ui.LoadedView
@@ -227,7 +228,7 @@ private fun PlanCard(plan: PlanItem, onEdit: (() -> Unit)?, onDelete: (() -> Uni
         Modifier.fillMaxWidth().padding(bottom = GmSpacing.stack),
         code = plan.code,
         badges = {
-            if (plan.billingCycle == BillingCycles.INFINITE) StatusBadge(Statuses.planBadge, "infinite")
+            if (plan.billingCycle == BillingCycles.INFINITE) StatusBadge(Statuses.planBadge, "infinite", Modifier.spokenAs(BillingCycles.spoken(plan.billingCycle)))
             if (plan.isPopular) StatusBadge(Statuses.planBadge, "popular")
             StatusBadge(Statuses.activeState, if (plan.isActive) "active" else "inactive")
         },
@@ -328,7 +329,7 @@ private fun SubscriptionCard(s: SubscriptionRow) {
         },
         facts = listOf(
             GmFact("Plan", s.planName, GmIcons.Package),
-            GmFact("Cycle", BillingCycles.label(s.cycle), GmIcons.CalendarDays),
+            GmFact("Cycle", BillingCycles.label(s.cycle), GmIcons.CalendarDays, spoken = BillingCycles.spoken(s.cycle)),
             GmFact("MRR", s.mrr?.let(::formatRupees), GmIcons.TrendingUp),
             GmFact("Seats", "${formatNumber(s.seatsUsed)}${s.maxStaff?.let { " of ${formatNumber(it)}" } ?: ""}", GmIcons.Users),
             if (BillingCycles.neverEnds(s.periodEnd)) {

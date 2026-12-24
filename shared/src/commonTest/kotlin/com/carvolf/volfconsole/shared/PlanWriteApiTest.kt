@@ -99,6 +99,13 @@ class PlanWriteApiTest {
     }
 
     @Test
+    fun infiniteIsListedLastAsASymbolAndReadAsAWord() {
+        assertEquals(listOf("Monthly", "Yearly", "∞"), BillingCycles.choices(both = false).map(BillingCycles::label))
+        assertEquals(listOf("Monthly", "Yearly", "Monthly and Yearly", "∞"), BillingCycles.choices(both = true).map(BillingCycles::label))
+        assertEquals(listOf(null, null, null, "Infinite"), BillingCycles.choices(both = true).map(BillingCycles::spoken))
+    }
+
+    @Test
     fun aRefusedCycleComesBackOnItsField() = runTest {
         val message = "1 garage is on this plan with yearly billing. Move it first, or create a separate plan."
         val engine = MockEngine {
