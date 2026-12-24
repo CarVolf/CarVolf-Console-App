@@ -30,7 +30,8 @@ class CarVolfApplication : Application() {
         registerActivityLifecycleCallbacks(LockOnReturn(session))
         startKoin {
             androidContext(this@CarVolfApplication)
-            modules(appModule(config, session, AppEnvironment(developerTools = BuildConfig.DEBUG), lock, trustedDevice, theme, AndroidFingerprintKey(this@CarVolfApplication, prompter)))
+            val environment = AppEnvironment(developerTools = BuildConfig.DEBUG, version = BuildConfig.VERSION_NAME)
+            modules(appModule(config, session, environment, lock, trustedDevice, theme, AndroidFingerprintKey(this@CarVolfApplication, prompter)))
         }
     }
 
