@@ -14,6 +14,15 @@ plugins {
 val local = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
+/*
+ * Release signing. The key and its passwords stay out of the project, in ~/.gradle/gradle.properties:
+ *   carvolf.release.storeFile=/Users/<you>/<key>.jks
+ *   carvolf.release.storePassword=<password>
+ *   carvolf.release.keyAlias=<alias>
+ *   carvolf.release.keyPassword=<password>            # optional: the store password when left out
+ * Without them a release still builds, unsigned.
+ */
+fun releaseSigning(name: String): String? = providers.gradleProperty("carvolf.release.$name").orNull?.takeIf { it.isNotBlank() }
 fun quoted(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
@@ -31,6 +40,16 @@ android {
         versionName = "0.1.0"
     }
 
+    val releaseStore = releaseSigning("storeFile")
+    if (releaseStore != null) {
+        signingConfigs.create("release") {
+            storeFile = file(releaseStore)
+            storePassword = releaseSigning("storePassword")
+            keyAlias = releaseSigning("keyAlias")
+            keyPassword = releaseSigning("keyPassword") ?: storePassword
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -38,6 +57,7 @@ android {
             buildConfigField("String", "VERCEL_BYPASS", quoted(local.getProperty("carvolf.vercelBypass", "")))
         }
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
