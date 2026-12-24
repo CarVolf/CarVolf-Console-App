@@ -34,6 +34,21 @@ object BillingCycles {
 
     /** An infinite subscription's period end is stored as 9999-12-31: show it as no expiry. */
     fun neverEnds(periodEnd: String) = periodEnd.startsWith("9999-")
+
+    /** Asks before a plan's new cycle moves [garages] garages on it, in the web's words (plan-dialog.tsx). */
+    fun moveTitle(garages: Int, to: String?) =
+        "Move $garages ${if (garages == 1) "garage" else "garages"} to ${spoken(to) ?: label(to)} billing?"
+
+    /** What the move does to them, then who they are: the first five by name. */
+    fun moveDescription(garages: List<String>, from: String?, to: String?): String {
+        val effect = when {
+            to == INFINITE -> "They keep this plan free, with no expiry. Any trial, agreed price or renewal date no longer applies."
+            from == INFINITE -> "They stay on this plan. A paid period starts today at the new price."
+            else -> "They stay on this plan and keep their current end date. The new price replaces any agreed price."
+        }
+        val more = if (garages.size > 5) " and ${garages.size - 5} more" else ""
+        return "$effect\n\n${garages.take(5).joinToString(", ")}$more"
+    }
 }
 
 /**

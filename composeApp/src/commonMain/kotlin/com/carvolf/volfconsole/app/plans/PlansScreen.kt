@@ -55,6 +55,8 @@ import com.carvolf.volfconsole.app.ui.localStatusGroup
 import com.carvolf.volfconsole.app.ui.tone
 import com.carvolf.volfconsole.shared.api.AddonItem
 import com.carvolf.volfconsole.shared.api.BillingCycles
+import com.carvolf.volfconsole.shared.api.MOVE_GARAGES
+import com.carvolf.volfconsole.shared.api.PlanInput
 import com.carvolf.volfconsole.shared.api.PlanItem
 import com.carvolf.volfconsole.shared.api.PlansOverview
 import com.carvolf.volfconsole.shared.api.SubscriptionRow
@@ -104,7 +106,9 @@ fun PlansScreen(superAdmin: Boolean = false, viewModel: PlansViewModel = koinVie
     var editing by remember { mutableStateOf<Editing?>(null) }
     var error by remember { mutableStateOf<ActionError?>(null) }
     val open = { e: Editing -> error = null; editing = e }
-    val close = { editing = null; error = null }
+    // A plan edit waiting for a yes, because its new billing cycle moves garages. The form stays open under it.
+    var moving by remember { mutableStateOf<PlanMove?>(null) }
+    val close = { editing = null; error = null; moving = null }
     val failed = { e: ActionError -> error = e }
 
     Box(Modifier.fillMaxSize()) {
@@ -155,7 +159,17 @@ fun PlansScreen(superAdmin: Boolean = false, viewModel: PlansViewModel = koinVie
             nextSortOrder = (data?.plans?.maxOfOrNull { it.sortOrder } ?: 0) + 1,
             busy = busy,
             error = error,
-            onSave = { viewModel.savePlan(e.plan?.id, it, failed, close) },
+            onSave = { input ->
+                error = null
+                viewModel.savePlan(
+                    e.plan?.id, input,
+                    onError = { refused ->
+                        val garages = refused.all[MOVE_GARAGES].orEmpty()
+                        if (e.plan != null && garages.isNotEmpty()) moving = PlanMove(e.plan, input, garages) else error = refused
+                    },
+                    onDone = close,
+                )
+            },
             onDismiss = close,
         )
         is Editing.AddonForm -> AddonFormDialog(e.addon, busy, error, onSave = { viewModel.saveAddon(e.addon?.id, it, failed, close) }, onDismiss = close)
@@ -185,7 +199,22 @@ fun PlansScreen(superAdmin: Boolean = false, viewModel: PlansViewModel = koinVie
         )
         null -> Unit
     }
+    moving?.let { m ->
+        ActionConfirm(
+            title = BillingCycles.moveTitle(m.garages.size, m.input.billingCycle),
+            description = BillingCycles.moveDescription(m.garages, from = m.plan.billingCycle, to = m.input.billingCycle),
+            confirmLabel = "Move and Save",
+            busy = busy,
+            error = null,
+            // A refusal now (a garage's waiting request, say) belongs to the form: go back to it.
+            onConfirm = { viewModel.savePlan(m.plan.id, m.input.copy(moveGarages = true), onError = { moving = null; error = it }, onDone = close) },
+            onDismiss = { moving = null },
+        )
+    }
 }
+
+/** The plan edit [input] and the [garages] its new billing cycle would move. */
+private class PlanMove(val plan: PlanItem, val input: PlanInput, val garages: List<String>)
 
 /** What is open: a form (null to add) or a delete confirm. */
 private sealed interface Editing {

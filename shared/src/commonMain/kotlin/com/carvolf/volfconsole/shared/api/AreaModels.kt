@@ -57,7 +57,12 @@ data class PlanInput(
     val isPublic: Boolean,
     val isActive: Boolean,
     val addonIds: List<String>? = null,
+    /** True once the admin has confirmed moving the garages the server named ([MOVE_GARAGES]). Left out until then. */
+    val moveGarages: Boolean? = null,
 )
+
+/** The field a plan edit is refused on when its new billing cycle would move garages: one entry per garage, its name. */
+const val MOVE_GARAGES = "moveGarages"
 
 /** An add-on to create or save (POST /plans/addons, PUT /plans/addons/{id}). [price] is rupees as text. */
 @Serializable
