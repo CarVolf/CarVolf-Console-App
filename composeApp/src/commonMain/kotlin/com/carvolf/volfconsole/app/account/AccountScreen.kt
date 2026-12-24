@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.carvolf.volfconsole.app.AppEnvironment
 import com.carvolf.volfconsole.app.ghostm.GmIcons
 import com.carvolf.volfconsole.app.ghostm.GmTheme
 import com.carvolf.volfconsole.app.ghostm.components.AvatarSize
@@ -27,6 +28,7 @@ import com.carvolf.volfconsole.shared.settings.ThemeChoice
 import com.carvolf.volfconsole.app.ghostm.components.GmRadioGroup
 import com.carvolf.volfconsole.app.ghostm.components.GmOption
 import com.carvolf.volfconsole.app.ghostm.components.GmConfirmDialog
+import com.carvolf.volfconsole.app.ghostm.components.GmKeyValue
 import com.carvolf.volfconsole.app.ghostm.components.GmListRow
 import com.carvolf.volfconsole.app.ghostm.components.GmSpinner
 import com.carvolf.volfconsole.app.ghostm.components.ButtonSize
@@ -38,11 +40,12 @@ import com.carvolf.volfconsole.app.ghostm.tokens.Tone
 import com.carvolf.volfconsole.app.sections.ConsoleSection
 import com.carvolf.volfconsole.app.signin.TrustedDevice
 import com.carvolf.volfconsole.shared.api.Me
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Account tab: who is signed in, the console areas that aren't bottom tabs ([sections], only those this admin may
- * open), fingerprint unlock, forgetting a trusted phone and sign-out.
+ * open), fingerprint unlock, forgetting a trusted phone, the app's version and sign-out.
  * [onOpenDesignSystem] is set only in debug builds; [onExitDemo] only in the debug demo, which has no session.
  */
 @Composable
@@ -54,6 +57,7 @@ fun AccountScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = GmTheme.colors
+    val version = koinInject<AppEnvironment>().version
     GmPageColumn {
         when (val s = state) {
             AccountState.NoSession -> Unit
@@ -73,6 +77,13 @@ fun AccountScreen(
                 GmListRow(section.title, description = section.description, leading = {
                     Icon(section.icon, contentDescription = null, tint = colors.textMuted)
                 }, showChevron = true, onClick = { onOpenSection(section) })
+            }
+        }
+
+        GmCard(title = "About") {
+            Column(verticalArrangement = Arrangement.spacedBy(GmSpacing.md)) {
+                GmKeyValue("App", "CarVolf Console")
+                if (version.isNotBlank()) GmKeyValue("Version", version)
             }
         }
 
