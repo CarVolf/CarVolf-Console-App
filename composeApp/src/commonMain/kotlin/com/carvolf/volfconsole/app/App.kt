@@ -53,6 +53,7 @@ import com.carvolf.volfconsole.app.signin.UnlockScreen
 import com.carvolf.volfconsole.app.splash.SplashScreen
 import com.carvolf.volfconsole.shared.api.ApiException
 import com.carvolf.volfconsole.shared.auth.AuthRepository
+import com.carvolf.volfconsole.shared.auth.FingerprintSignIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
@@ -129,6 +130,7 @@ fun App(startSection: String? = null) {
         val auth = koinInject<AuthRepository>()
         val environment = koinInject<AppEnvironment>()
         val lock = koinInject<BiometricLock>()
+        val fingerprint = koinInject<FingerprintSignIn>()
         val signedIn by auth.signedIn.collectAsStateWithLifecycle()
         val locked by lock.locked.collectAsStateWithLifecycle()
         var demo by rememberSaveable { mutableStateOf(environment.developerTools && startSection != null) }
@@ -139,10 +141,10 @@ fun App(startSection: String? = null) {
             Box(if (splash == SplashStage.Playing) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) {
                 when {
                     // The unlock screen asks for the fingerprint as soon as it opens, so it waits for the splash.
-                    signedIn && locked -> if (splash != SplashStage.Playing) UnlockScreen(lock, onUsePassword = auth::forgetOnThisDevice)
+                    signedIn && locked -> if (splash != SplashStage.Playing) UnlockScreen(lock, fingerprint, onUsePassword = auth::forgetOnThisDevice)
                     signedIn -> SignedIn()
                     demo -> Main(startSection = startSection, onExitDemo = { demo = false })
-                    else -> SignInScreen(onExploreDemo = if (environment.developerTools) ({ demo = true }) else null)
+                    else -> SignInScreen(askFingerprint = splash != SplashStage.Playing, onExploreDemo = if (environment.developerTools) ({ demo = true }) else null)
                 }
             }
             if (splash != SplashStage.Done) {
@@ -161,8 +163,14 @@ fun App(startSection: String? = null) {
 private fun SignedIn() {
     val auth = koinInject<AuthRepository>()
     val me by auth.current.collectAsStateWithLifecycle()
+    val lock = koinInject<BiometricLock>()
+    val fingerprint = koinInject<FingerprintSignIn>()
     var error by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
+    // Fingerprint is on but this phone has no sign-in key for this person yet (switched on in an earlier version, or
+    // someone else signed in): set it up quietly.
+    val email = me?.user?.email
+    LaunchedEffect(email) { if (email != null && lock.enabled.value) fingerprint.enrol(email) }
     LaunchedEffect(attempt) {
         if (auth.current.value != null) return@LaunchedEffect
         error = null

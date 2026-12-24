@@ -8,6 +8,7 @@ import com.carvolf.volfconsole.app.signin.UnlockResult
 import com.carvolf.volfconsole.shared.api.ApiException
 import com.carvolf.volfconsole.shared.api.Me
 import com.carvolf.volfconsole.shared.auth.AuthRepository
+import com.carvolf.volfconsole.shared.auth.FingerprintSignIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -27,6 +28,7 @@ class AccountViewModel(
     private val lock: BiometricLock,
     private val device: TrustedDevice,
     private val theme: ThemeSetting,
+    private val fingerprint: FingerprintSignIn,
 ) : ViewModel() {
     private val _state = MutableStateFlow<AccountState>(AccountState.Loading)
     val state: StateFlow<AccountState> = _state
@@ -60,12 +62,15 @@ class AccountViewModel(
         _biometricMessage.value = null
         if (!on) {
             lock.disable()
+            viewModelScope.launch { fingerprint.turnOff() }
             return
         }
         biometricBusy = true
         viewModelScope.launch {
             when (val result = lock.enable()) {
-                UnlockResult.Unlocked, UnlockResult.Cancelled -> Unit
+                // The same fingerprint then signs in when a session has ended.
+                UnlockResult.Unlocked -> (auth.current.value?.user?.email ?: auth.lastEmail)?.let { fingerprint.enrol(it) }
+                UnlockResult.Cancelled -> Unit
                 is UnlockResult.Failed -> _biometricMessage.value = result.message
                 is UnlockResult.SignInAgain -> _biometricMessage.value = result.message
             }

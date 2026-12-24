@@ -66,11 +66,14 @@ private enum class LoginPage { SignIn, Code, ForgotPassword }
 
 /**
  * Sign-in in two steps (email and password, then the authenticator code), plus what to do about a forgotten password.
+ * [askFingerprint] is false while the splash still covers the screen, so the fingerprint prompt waits for it.
  * [onExploreDemo] (debug builds only) opens the console shell without a session.
  */
 @Composable
-fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), onExploreDemo: (() -> Unit)? = null) {
+fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), askFingerprint: Boolean = true, onExploreDemo: (() -> Unit)? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val fingerprintReady by viewModel.fingerprintReady.collectAsStateWithLifecycle()
+    LaunchedEffect(askFingerprint) { if (askFingerprint) viewModel.offerFingerprint() }
     val focus = LocalFocusManager.current
     // Once the password is accepted, Android's password manager (if any) offers to save the email and password.
     val autofill = LocalAutofillManager.current
@@ -179,6 +182,10 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel(), onExploreDemo: ((
                         state.error?.let { GmAlert(it, tone = Tone.Error) }
                         GmButton("Continue", onClick = { focus.clearFocus(); viewModel.signIn(onPasswordAccepted = { autofill?.commit() }) },
                             size = ButtonSize.Large, loading = state.busy, fullWidth = true)
+                        if (fingerprintReady) {
+                            GmButton("Sign In with Fingerprint", onClick = { focus.clearFocus(); viewModel.signInWithFingerprint() },
+                                variant = ButtonVariant.Outline, size = ButtonSize.Large, enabled = !state.busy, fullWidth = true)
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GmSpacing.xs)) {
                             Text("Forgot password?", style = GmType.caption, color = colors.textMuted)
                             GmButton("Ask a Super Admin", onClick = { forgot = true; notice = null },

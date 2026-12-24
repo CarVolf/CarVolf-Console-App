@@ -87,6 +87,15 @@ data class SignedIn(
 }
 
 @Serializable
+internal data class FingerprintKeyRequest(val publicKey: String)
+
+@Serializable
+internal data class FingerprintChallenge(val challenge: String)
+
+@Serializable
+internal data class FingerprintSignInRequest(val publicKey: String, val challenge: String, val signature: String)
+
+@Serializable
 data class User(val id: String, val name: String, val email: String)
 
 /** The console admin's role and the areas they may open. Super Admins get every area. */

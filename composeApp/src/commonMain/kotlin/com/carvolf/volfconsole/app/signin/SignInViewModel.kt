@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.carvolf.volfconsole.shared.api.ApiException
 import com.carvolf.volfconsole.shared.api.CodeMethod
 import com.carvolf.volfconsole.shared.auth.AuthRepository
+import com.carvolf.volfconsole.shared.auth.FingerprintResult
+import com.carvolf.volfconsole.shared.auth.FingerprintSignIn
 import com.carvolf.volfconsole.shared.auth.SignInStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,9 +40,15 @@ data class SignInState(
  * [TrustedDevice] behind the fingerprint or screen lock. The next sign-in with the same email asks for the
  * fingerprint or screen lock, sends the token with the password and skips the code; the server renews the token each
  * time. A refused token is forgotten and the code asked for as usual; a cancelled prompt just means a code this time.
- * Fingerprint unlock is separate, switched on from Account, and only reopens an existing session ([BiometricLock]).
+ *
+ * With fingerprint sign-in on (Account), the fingerprint alone signs in ([FingerprintSignIn]): asked for once by itself
+ * when a session has ended, and from its button.
  */
-class SignInViewModel(private val auth: AuthRepository, private val device: TrustedDevice) : ViewModel() {
+class SignInViewModel(
+    private val auth: AuthRepository,
+    private val device: TrustedDevice,
+    private val fingerprint: FingerprintSignIn,
+) : ViewModel() {
     private val _state = MutableStateFlow(SignInState())
     val state: StateFlow<SignInState> = _state
 
@@ -57,6 +65,32 @@ class SignInViewModel(private val auth: AuthRepository, private val device: Trus
 
     /** The email the pending sign-in is for, to keep a device token under. */
     private var pendingEmail: String? = null
+
+    val fingerprintReady: StateFlow<Boolean> = fingerprint.ready
+
+    private var fingerprintAsked = false
+
+    /** Asks for the fingerprint without a tap, once, unless the person signed out or chose the password themselves. */
+    fun offerFingerprint() {
+        if (fingerprintAsked || auth.leftOnPurpose || !fingerprint.ready.value) return
+        signInWithFingerprint()
+    }
+
+    fun signInWithFingerprint() {
+        if (_state.value.busy) return
+        fingerprintAsked = true
+        _state.update { it.copy(busy = true, error = null, emailError = null, passwordError = null) }
+        viewModelScope.launch {
+            val error = when (val result = fingerprint.signIn()) {
+                // The app moves to the console as the session appears. This view model lives on: ready for next time.
+                FingerprintResult.SignedIn -> null.also { fingerprintAsked = false }
+                FingerprintResult.Cancelled -> null
+                FingerprintResult.PasswordNeeded -> "Fingerprint sign-in has ended on this phone. Sign in with your password once to turn it back on."
+                is FingerprintResult.Failed -> result.message
+            }
+            _state.update { SignInState(error = error) }
+        }
+    }
 
     fun onEmailChanged() = _state.update { if (it.emailError == null && it.error == null) it else it.copy(emailError = null, error = null) }
     fun onPasswordChanged() = _state.update { if (it.passwordError == null && it.error == null) it else it.copy(passwordError = null, error = null) }
