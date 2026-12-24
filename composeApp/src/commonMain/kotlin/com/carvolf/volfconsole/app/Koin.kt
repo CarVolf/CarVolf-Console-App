@@ -30,8 +30,11 @@ import org.koin.dsl.module
 import com.carvolf.volfconsole.shared.settings.InMemoryThemeSetting
 import com.carvolf.volfconsole.shared.settings.ThemeSetting
 
-/** Build facts the screens need. [developerTools] is true only in debug builds: it offers Explore Demo on sign-in. */
-data class AppEnvironment(val developerTools: Boolean = false)
+/**
+ * Build facts the screens need. [developerTools] is true only in debug builds: it offers Explore Demo on sign-in.
+ * [version] is the platform's version name, shown in Account → About; blank when the platform doesn't give one.
+ */
+data class AppEnvironment(val developerTools: Boolean = false, val version: String = "")
 
 /** Everything the screens need. The platform supplies [ApiConfig], [SessionStore] and [AppEnvironment], and saves [ThemeSetting]. */
 fun appModule(
