@@ -19,6 +19,10 @@ Multiplatform with Compose Multiplatform: Android now, iOS later. It is the mobi
 - **Package and application ID: `com.carvolf.volfconsole`** everywhere (debug: `com.carvolf.volfconsole.debug`).
   Never rename it.
 - **App name: CarVolf Console.**
+- **App version:** change it only when the owner asks for a new version, never as part of another change or pull
+  request, not even for a new release build. `versionName` in `androidApp/build.gradle.kts` starts with "CV-". Each new
+  version adds one to the last number only: CV-1.6.2, CV-1.6.3 … CV-1.6.10, CV-1.6.11. Don't move to CV-1.7 unless the
+  owner asks. Add one to `versionCode` in the same change and never lower it, or Android refuses the update.
 - This is a separate app from CarVolf BMS (`com.carvolf.carvolfbms`, repository `CarVolf_BMS-App`). Don't mix code
   or screens between them.
 - The server is `CarVolf/API-CarVolf`: the console API (`/api/console/v1`) lives in `apps/carvolf-api`, over
