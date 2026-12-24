@@ -36,8 +36,8 @@ android {
         applicationId = "com.carvolf.volfconsole"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 4
-        versionName = "CV-1.6.1"
+        versionCode = 5
+        versionName = "CV-1.6.2"
     }
 
     val releaseStore = releaseSigning("storeFile")
