@@ -4,7 +4,9 @@ import com.carvolf.volfconsole.shared.api.AddonInput
 import com.carvolf.volfconsole.shared.api.ApiClient
 import com.carvolf.volfconsole.shared.api.ApiConfig
 import com.carvolf.volfconsole.shared.api.ApiException
+import com.carvolf.volfconsole.shared.api.BillingCycles
 import com.carvolf.volfconsole.shared.api.PlanInput
+import com.carvolf.volfconsole.shared.api.forItsCycle
 import com.carvolf.volfconsole.shared.api.paiseToRupeeInput
 import com.carvolf.volfconsole.shared.auth.InMemorySessionStore
 import io.ktor.client.engine.mock.MockEngine
@@ -69,6 +71,44 @@ class PlanWriteApiTest {
     }
 
     @Test
+    fun aPlanIsSentWithItsCycleAndOnlyThatCyclesPrice() = runTest {
+        val bodies = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            bodies += request.body.toByteArray().decodeToString()
+            respond("""{"data":{"id":"p1"},"message":"Pro saved."}""", HttpStatusCode.OK, jsonHeaders)
+        }
+        client(engine).savePlan(null, plan.copy(billingCycle = "yearly").forItsCycle())
+        client(engine).savePlan(null, plan.copy(billingCycle = "infinite").forItsCycle())
+        assertTrue(bodies[0].contains(""""billingCycle":"yearly","priceMonthly":"","priceYearly":"2499.50""""), bodies[0])
+        assertTrue(bodies[1].contains(""""billingCycle":"infinite","priceMonthly":"","priceYearly":"""""), bodies[1])
+        assertTrue(bodies[1].contains(""""trialDays":"0","sortOrder":"2","isPopular":false,"isPublic":false,"isActive":true"""), bodies[1])
+    }
+
+    @Test
+    fun anOlderPlanKeepsBothPricesAndLeavesTheCycleOut() {
+        assertEquals(plan, plan.forItsCycle())
+        assertEquals("" to "2999", plan.copy(billingCycle = "monthly").forItsCycle().let { it.priceYearly to it.priceMonthly })
+    }
+
+    @Test
+    fun aPlanIsSoldOnItsOwnCycleOrOnBothWhenItHasNone() {
+        assertEquals(listOf("monthly", "yearly"), BillingCycles.all.filter { BillingCycles.offers(null, it) })
+        for (c in BillingCycles.all) assertEquals(listOf(c), BillingCycles.all.filter { BillingCycles.offers(c, it) })
+        assertTrue(BillingCycles.neverEnds("9999-12-31T00:00:00.000Z"))
+        assertEquals(false, BillingCycles.neverEnds("2027-01-24T09:00:00.000Z"))
+    }
+
+    @Test
+    fun aRefusedCycleComesBackOnItsField() = runTest {
+        val message = "1 garage is on this plan with yearly billing. Move it first, or create a separate plan."
+        val engine = MockEngine {
+            respond("""{"error":{"code":"validation_failed","message":"$message","fieldErrors":{"billingCycle":["$message"]}}}""", HttpStatusCode.UnprocessableEntity, jsonHeaders)
+        }
+        val e = assertFailsWith<ApiException> { client(engine).savePlan("p1", plan.copy(billingCycle = "monthly").forItsCycle()) }
+        assertEquals(listOf(message), e.fieldErrors["billingCycle"])
+    }
+
+    @Test
     fun aPlanGaragesAreOnIsRefused() = runTest {
         val engine = MockEngine { request ->
             assertEquals(HttpMethod.Delete, request.method)
@@ -111,5 +151,6 @@ class PlanWriteApiTest {
         assertEquals(0, p.sortOrder)
         assertEquals(false, p.everUsed)
         assertNull(p.addonIds)
+        assertNull(p.billingCycle)
     }
 }

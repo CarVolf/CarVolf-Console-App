@@ -53,6 +53,7 @@ import com.carvolf.volfconsole.app.ui.formatRupees
 import com.carvolf.volfconsole.app.ui.localStatusGroup
 import com.carvolf.volfconsole.app.ui.tone
 import com.carvolf.volfconsole.shared.api.AddonItem
+import com.carvolf.volfconsole.shared.api.BillingCycles
 import com.carvolf.volfconsole.shared.api.PlanItem
 import com.carvolf.volfconsole.shared.api.PlansOverview
 import com.carvolf.volfconsole.shared.api.SubscriptionRow
@@ -226,6 +227,7 @@ private fun PlanCard(plan: PlanItem, onEdit: (() -> Unit)?, onDelete: (() -> Uni
         Modifier.fillMaxWidth().padding(bottom = GmSpacing.stack),
         code = plan.code,
         badges = {
+            if (plan.billingCycle == BillingCycles.INFINITE) StatusBadge(Statuses.planBadge, "infinite")
             if (plan.isPopular) StatusBadge(Statuses.planBadge, "popular")
             StatusBadge(Statuses.activeState, if (plan.isActive) "active" else "inactive")
         },
@@ -237,8 +239,8 @@ private fun PlanCard(plan: PlanItem, onEdit: (() -> Unit)?, onDelete: (() -> Uni
         }) else null,
         subtitle = plan.description,
         facts = listOf(
-            GmFact("Monthly", (plan.priceMonthly?.let(::formatRupees) ?: "Contact sales"), GmIcons.IndianRupee),
-            GmFact("Yearly", (plan.priceYearly?.let(::formatRupees) ?: "Contact sales"), GmIcons.IndianRupee),
+            GmFact("Monthly", price(plan, BillingCycles.MONTHLY, plan.priceMonthly), GmIcons.IndianRupee),
+            GmFact("Yearly", price(plan, BillingCycles.YEARLY, plan.priceYearly), GmIcons.IndianRupee),
             GmFact("Branches", limit(plan.maxBranches), GmIcons.Building),
             GmFact("Staff", limit(plan.maxStaff), GmIcons.Users),
             GmFact("Vehicles a Month", limit(plan.maxVehiclesPerMonth), GmIcons.Car),
@@ -248,6 +250,9 @@ private fun PlanCard(plan: PlanItem, onEdit: (() -> Unit)?, onDelete: (() -> Uni
         onClick = onEdit,
     )
 }
+
+private fun price(plan: PlanItem, cycle: String, paise: Long?) =
+    if (BillingCycles.offers(plan.billingCycle, cycle)) paise?.let(::formatRupees) ?: "Contact sales" else "Not offered"
 
 private fun limit(value: Int?) = value?.let(::formatNumber) ?: "Unlimited"
 
@@ -307,6 +312,8 @@ private fun Subscriptions(viewModel: PlansViewModel) {
     }
 }
 
+private val LIVE_STATUSES = setOf("trialing", "active", "past_due")
+
 /** One garage's subscription as a record card: plan, cycle, MRR, seats and the next date. */
 @Composable
 private fun SubscriptionCard(s: SubscriptionRow) {
@@ -321,10 +328,15 @@ private fun SubscriptionCard(s: SubscriptionRow) {
         },
         facts = listOf(
             GmFact("Plan", s.planName, GmIcons.Package),
-            GmFact("Cycle", s.cycle.replaceFirstChar(Char::uppercase), GmIcons.CalendarDays),
+            GmFact("Cycle", BillingCycles.label(s.cycle), GmIcons.CalendarDays),
             GmFact("MRR", s.mrr?.let(::formatRupees), GmIcons.TrendingUp),
             GmFact("Seats", "${formatNumber(s.seatsUsed)}${s.maxStaff?.let { " of ${formatNumber(it)}" } ?: ""}", GmIcons.Users),
-            GmFact(if (trial) "Trial Ends" else "Renews", formatDate(if (trial) s.trialEndsAt ?: s.periodEnd else s.periodEnd), GmIcons.CalendarDays),
+            if (BillingCycles.neverEnds(s.periodEnd)) {
+                // An ended one keeps its far-off date, which says nothing: leave the fact out.
+                GmFact("Ends", if (s.status in LIVE_STATUSES) "No expiry" else null, GmIcons.CalendarDays)
+            } else {
+                GmFact(if (trial) "Trial Ends" else "Renews", formatDate(if (trial) s.trialEndsAt ?: s.periodEnd else s.periodEnd), GmIcons.CalendarDays)
+            },
         ),
     )
 }

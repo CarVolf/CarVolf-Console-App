@@ -11,6 +11,8 @@ data class PlanItem(
     val code: String,
     val name: String,
     val description: String? = null,
+    /** The one cycle it is sold on ([BillingCycles]); null means monthly and yearly, or an older server. */
+    val billingCycle: String? = null,
     val priceMonthly: Long? = null,
     val priceYearly: Long? = null,
     val maxBranches: Int? = null,
@@ -35,13 +37,15 @@ data class AddonItem(val id: String, val code: String, val name: String, val uni
 /**
  * A plan to create or save (POST /plans, PUT /plans/{id}), as the web's plan form sends it: prices in rupees and limits
  * as text, "" for contact sales (prices) or unlimited (limits); the server's schema parses and checks them. [addonIds]
- * null keeps a plan's add-ons (a new plan gets every active one).
+ * null keeps a plan's add-ons (a new plan gets every active one). [billingCycle] null keeps a plan's cycle; a new plan
+ * without one is refused.
  */
 @Serializable
 data class PlanInput(
     val code: String,
     val name: String,
     val description: String,
+    val billingCycle: String? = null,
     val priceMonthly: String,
     val priceYearly: String,
     val maxBranches: String,
