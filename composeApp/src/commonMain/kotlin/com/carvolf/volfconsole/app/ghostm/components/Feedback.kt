@@ -147,10 +147,10 @@ fun GmErrorState(message: String, onRetry: () -> Unit, modifier: Modifier = Modi
     GmEmptyState(message, modifier, icon = GmIcons.CircleAlert, action = { GmButton("Try Again", onClick = onRetry, variant = ButtonVariant.Outline) })
 }
 
-/** First load of a screen with nothing to show yet. Lists use skeleton rows ([GmListSkeleton]) instead. */
+/** First load of a screen with nothing to show yet: the loading logo, centred. Lists use skeleton rows ([GmListSkeleton]) instead. */
 @Composable
 fun GmLoadingState(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { GmSpinner() }
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { GmLogoLoader() }
 }
 
 /** Skeleton rows the shape of GmListRow, for the first load of a list. */

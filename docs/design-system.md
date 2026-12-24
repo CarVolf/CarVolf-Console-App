@@ -37,7 +37,7 @@ Domain mappings that use the system stay outside it: `app/ui/Status.kt` (job and
 5. **Never fully rounded.** Radio buttons and the bottom navigation's raised current-tab circle are the only circles. The floating navigation bar has fully rounded ends. Avatars, badges, switches and chips are 6dp rectangles.
 6. **Colour is never the only signal.** Every status badge has a label; every alert has an icon and words.
 7. **Status labels and tones come from `Status.kt`**, which mirrors the web's `status.ts`. Never pick a tone inline.
-8. **Logo only through `BrandLogo`.**
+8. **Logo only through `BrandLogo`**, or `GmLogoLoader` while something loads.
 9. **Before adding a component**, check the showcase and this file. If one is close, add a parameter. A new component goes in `components/`, takes data and callbacks (no view models, no API types), and is added to the showcase in the same change.
 10. **No one-off abstractions.** A component exists because two screens need it.
 11. **Icons are Lucide, always.** Only `GmIcons` (Lucide path data); never `Icons.*` from Material or a drawable. A missing icon is copied from lucide.dev into `GmIcons`.
@@ -113,7 +113,7 @@ H5 and H6 are not defined: a phone screen has no use for six heading levels, and
 | `GmCardSize` | `stat 96` | minimum height for consistent stat cards |
 | `GmIconSize` | `xs 14`, `sm 16`, `md 20`, `lg 24`, `xl 40` |
 | `GmElevation` | `none`, `nav 4dp` (the bottom navigation's raised circle), `overlay 6dp` (menus), `floating 6dp` (FAB and floating navigation bar), `modal 12dp` (dialogs, sheets) |
-| `GmMotion` | `fast 120ms` (press, colour), `medium 180ms` (tabs, switch), `slow 200ms` (overlays, sliding highlight), `chart 900ms` (bars grow in, `chartDelay 80` + `chartStagger 60` per bar); easings `easeOut` (standard), `easeExit`, `easeEmphasized` |
+| `GmMotion` | `fast 120ms` (press, colour), `medium 180ms` (tabs, switch), `slow 200ms` (overlays, sliding highlight), `chart 900ms` (bars grow in, `chartDelay 80` + `chartStagger 60` per bar), `loader 1600ms` (one pass of the loading logo); easings `easeOut` (standard), `easeExit`, `easeEmphasized` |
 | `GmLayout` | `compact 600dp`, `expanded 840dp`, `contentMaxWidth 840`, `formMaxWidth 560`, `dialogMaxWidth 480`, `signInHeroHeight 194` and `signInLogoWidth 152` (the sign-in hero band and its wordmark), `topBarLogoWidth 112` (the wordmark in the console top bar) |
 
 Z-order needs no tokens in Compose: dialogs, sheets, menus and toasts are windows or popups and always sit above the page.
@@ -160,6 +160,7 @@ Z-order needs no tokens in Compose: dialogs, sheets, menus and toasts are window
 | `GmAvatar`, `GmAvatarGroup` | `.cn-avatar` | initials, 6dp corners, sizes 24/32/40 |
 | `GmProgressBar`, `GmSpinner`, `GmSkeleton`, `GmListSkeleton` | `.cn-progress`, `.cn-skeleton` | progress has a required description |
 | `GmAlert` | `.cn-alert` | `tone`, `title`, `action`; errors and warnings are announced |
+| `GmLogoLoader` | — | the CarVolf Console logo with its stripes as the loading bar: they fill from the left, over and over. For a whole screen or sheet, through `GmLoadingState`; inside a field, card or button use `GmSpinner`. Not below 112dp wide |
 | `GmEmptyState`, `GmErrorState`, `GmLoadingState` | `.cn-empty` | one sentence and the one next action; scrollable so pull to refresh works |
 | `GmDialog`, `GmConfirmDialog` | `.cn-dialog-*`, alert dialog | title names the object; `destructive`; a long body scrolls, the buttons stay in view |
 | `GmBottomSheet` | Sheet | phone form of the web's drawer; short pickers and one-field forms |
@@ -219,7 +220,7 @@ Built in, so screens get it by using the components:
 - Error and warning alerts are polite live regions; dialogs and sheets announce their title.
 - Focus: fields draw a 2dp blue stroke; buttons draw a halo under keyboard focus.
 - Contrast: text tokens meet 4.5:1 on their surfaces, except `textPlaceholder` (examples only, never information), and field strokes follow the web's open decision on WCAG 1.4.11 (see the web doc).
-- Motion is feedback only and under 200ms; the skeleton pulse is the one repeating animation.
+- Motion is feedback only and under 200ms; the skeleton pulse, the spinner and the loading logo are the only repeating animations.
 
 ## Differences from the web, and open items
 

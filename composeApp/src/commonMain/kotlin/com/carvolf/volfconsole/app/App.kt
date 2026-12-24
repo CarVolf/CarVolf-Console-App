@@ -35,7 +35,7 @@ import com.carvolf.volfconsole.app.ghostm.components.GmButton
 import com.carvolf.volfconsole.app.ghostm.components.GmEmptyState
 import com.carvolf.volfconsole.app.ghostm.components.GmNavItem
 import com.carvolf.volfconsole.app.ghostm.components.GmPage
-import com.carvolf.volfconsole.app.ghostm.components.GmSpinner
+import com.carvolf.volfconsole.app.ghostm.components.GmLoadingState
 import com.carvolf.volfconsole.app.ghostm.tokens.GmLayout
 import com.carvolf.volfconsole.app.ghostm.tokens.GmSpacing
 import com.carvolf.volfconsole.app.approvals.ApprovalsScreen
@@ -183,7 +183,7 @@ private fun SignedIn() {
                 }
             })
         }
-        else -> GmPage { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { GmSpinner() } }
+        else -> GmPage { GmLoadingState() }
     }
 }
 

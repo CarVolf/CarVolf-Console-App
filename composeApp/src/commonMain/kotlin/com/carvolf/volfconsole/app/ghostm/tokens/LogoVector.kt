@@ -43,11 +43,14 @@ object CarVolfLogoShapes {
         LogoShape("M302.875 318.435L301.972 321.339H305.657L305.119 322.984H301.457L300.509 325.965H305.278L304.74 327.678H297.522L300.964 316.721H308.167L307.613 318.435H302.875Z", null),
     )
 
-    /** Every shape, in drawing order. */
-    val all = listOf(
-        letterC, letterCAccent, letterA, letterR, vLeft, vRight, letterO, letterL, letterF,
-        barLeft, chipBlue, chipRed, barRight,
-    ) + console
+    /** CarVolf and CONSOLE. */
+    val lettering = listOf(letterC, letterCAccent, letterA, letterR, vLeft, vRight, letterO, letterL, letterF) + console
+
+    /** The stripes either side of CONSOLE. */
+    val stripes = listOf(barLeft, chipBlue, chipRed, barRight)
+
+    /** Every shape; none overlap, so the order doesn't matter. */
+    val all = lettering + stripes
 }
 
 // The artwork (280x70.6 at 76,260) plus 3 units a side.
@@ -62,12 +65,19 @@ const val LOGO_ASPECT = LOGO_VIEWPORT_WIDTH / LOGO_VIEWPORT_HEIGHT
 val LOGO_INK_DARK = Color(0xFF202020)
 val LOGO_INK_LIGHT = Color(0xFFF6F8F9)
 
-fun carVolfLogo(ink: Color): ImageVector {
-    val builder = ImageVector.Builder(
-        "CarVolfConsoleLogo", LOGO_VIEWPORT_WIDTH.dp, LOGO_VIEWPORT_HEIGHT.dp, LOGO_VIEWPORT_WIDTH, LOGO_VIEWPORT_HEIGHT,
-    )
+fun carVolfLogo(ink: Color): ImageVector = logoVector("CarVolfConsoleLogo", CarVolfLogoShapes.all, ink)
+
+/** The still part of the loading logo (GmLogoLoader): CarVolf and CONSOLE. */
+fun loaderLettering(ink: Color): ImageVector = logoVector("CarVolfLoaderLettering", CarVolfLogoShapes.lettering, ink)
+
+/** The stripes of the loading logo, which are its bar. Drawn over [loaderLettering] at the same size. */
+fun loaderStripes(): ImageVector = logoVector("CarVolfLoaderStripes", CarVolfLogoShapes.stripes, Color.Unspecified)
+
+/** [shapes] at their place in the wordmark, so parts drawn at one size line up. */
+private fun logoVector(name: String, shapes: List<LogoShape>, ink: Color): ImageVector {
+    val builder = ImageVector.Builder(name, LOGO_VIEWPORT_WIDTH.dp, LOGO_VIEWPORT_HEIGHT.dp, LOGO_VIEWPORT_WIDTH, LOGO_VIEWPORT_HEIGHT)
     builder.addGroup(translationX = -LOGO_SOURCE_X, translationY = -LOGO_SOURCE_Y)
-    CarVolfLogoShapes.all.forEach { p ->
+    shapes.forEach { p ->
         builder.addPath(
             PathParser().parsePathString(p.d).toNodes(),
             fill = SolidColor(p.color ?: ink),
@@ -76,4 +86,26 @@ fun carVolfLogo(ink: Color): ImageVector {
     }
     builder.clearGroup()
     return builder.build()
+}
+
+/** How far the slanted ends of the stripes lean, across the logo's full height, as a fraction of its width. */
+const val LOADER_LEAN = 0.6325f / LOGO_ASPECT
+
+/** Top of the stripes, as a fraction of the logo's height. */
+const val LOADER_STRIPE_TOP = (316.6f - LOGO_SOURCE_Y) / LOGO_VIEWPORT_HEIGHT
+
+// Along the top edge of the stripes, as fractions of the logo's width: the left end, the red chip's end, then the
+// right stripe.
+private const val STRIPES_START = (76f - LOGO_SOURCE_X) / LOGO_VIEWPORT_WIDTH
+private const val LEFT_STRIPES_END = (210.4f - LOGO_SOURCE_X) / LOGO_VIEWPORT_WIDTH
+private const val RIGHT_STRIPE_START = (316.565f - LOGO_SOURCE_X) / LOGO_VIEWPORT_WIDTH
+private const val STRIPES_END = (356f - LOGO_SOURCE_X) / LOGO_VIEWPORT_WIDTH
+
+/**
+ * Where the fill has reached along the top of the stripes, as a fraction of the logo's width, when [filled] (0..1)
+ * of them is coloured. It steps over CONSOLE, so the bar never seems to stop behind the word.
+ */
+fun loaderFillEdge(filled: Float): Float {
+    val reached = STRIPES_START + filled * (LEFT_STRIPES_END - STRIPES_START + STRIPES_END - RIGHT_STRIPE_START)
+    return if (reached <= LEFT_STRIPES_END) reached else RIGHT_STRIPE_START + reached - LEFT_STRIPES_END
 }
